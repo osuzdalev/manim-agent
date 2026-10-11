@@ -10,6 +10,8 @@ Use raw Python strings for TeX. Build formulas from meaningful isolated parts (`
 
 Use `DecimalNumber.set_value()` for changing numeric labels. Its default typesetter may require TeX; `mob_class=Text` provides a plain-text path. Fix the anchor when digit count changes so the label does not wobble. Do not construct a new MathTex per frame.
 
+For `DecimalMatrix`, pass entry formatting through `element_to_mobject_config`, for example `{"num_decimal_places": 2, "font_size": 25}`. `num_decimal_places` is an entry option, not a top-level matrix constructor argument. Calculate with full-precision arrays and identify displayed values as rounded when showing a numerical derivation.
+
 Pango text can use ligatures; character indices need not map to one visible glyph each. Only disable ligatures when character-level manipulation needs it and the writing system permits it. Check the actual rendered script and font. Escape user text used as Pango markup.
 
 Current Typst support is optional. A basic expression is `MathTypst(r"sum_(k=1)^n k = (n(n+1))/2")`. Label/select subexpressions with its own API. `TransformMatchingTex` is specific to TeX; do not assume it understands MathTypst. See the optional starter scene and installed docs for selection syntax.

@@ -18,6 +18,8 @@ The earlier helper's `softmax` subtracts a global maximum and divides by a globa
 
 Keep query/key axes and mask orientation explicit. Animate a selected row before showing every head; use fixed-in-frame labels when a camera reveals stacked heads. Avoid independent glyph slices for words: construct labeled token objects directly. Use `DecimalMatrix`, `Matrix`, or reusable vector components with semantic references and valid TeX delimiters.
 
+For a causal example, perturb future input tokens and check that earlier outputs remain unchanged; this can expose a reversed mask even when normalization passes. Verify concatenation and output-projection dimensions as well as each head. Derive labels and captions from the actual head count and data. If dot area encodes attention weight, use radius proportional to the square root of that weight. Untrained toy projections illustrate the operation but do not establish linguistic roles for individual heads.
+
 ## Validation standard
 
 Test the numerical model independently, render a representative scene, inspect key states, and assess the full explanatory sequence. The earlier repository's documented CE test runner extracts code from rule Markdown; that alone is not evidence that every standalone complex example has passed. Keep the difference between source review, numerical checks, successful rendering, and playback review explicit.
