@@ -33,6 +33,6 @@ Examples cover parameter-driven graphing, semantic equation transforms, a 3D sur
 
 ## Scope
 
-Manim Community Edition is the target. ManimGL is a separate project; the CE OpenGL renderer is not ManimGL. Narration and presentation integrations are optional workflows whose dependencies must be checked separately. This version's test evidence covers macOS ARM64 and Cairo, not every supported platform or OpenGL.
+This plugin exclusively supports Manim Community Edition: the `manim` package, its public APIs, and its Cairo/OpenGL renderers. Narration and presentation integrations are optional workflows whose dependencies must be checked separately. This version's test evidence covers macOS ARM64 and Cairo, not every supported platform or OpenGL.
 
 Sources and maintenance guidance are in `skills/manim/references/sources.md`. Logo provenance and license notices are in `THIRD_PARTY_NOTICES.md` and `assets/licenses/`.

@@ -35,7 +35,7 @@ The `Manager` coordinates the lifecycle but the renderer and scene still impleme
 
 | Symptom | First check |
 | --- | --- |
-| Import failure | Exact interpreter, CE vs GL, native dependency load |
+| Import failure | Exact interpreter, `manim` package version, native dependency load |
 | TeX exception | First compiler error in generated `.log`; compile smallest expression |
 | Looks right statically, fails in motion | Identity after transforms, updater suspension, conflicting animations |
 | Object never changes during wait | Whether it is in the scene, time updater signature, frozen wait |

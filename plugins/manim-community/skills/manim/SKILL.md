@@ -1,6 +1,6 @@
 ---
 name: manim
-description: Create, edit, render, and visually review mathematical animations with Manim Community Edition. Use for Manim scenes, mathematical explainer videos, animated derivations, graphs, geometry, and 3D visualizations. Supports existing Manim CE projects and new projects; ManimGL/manimlib projects require a deliberate port.
+description: Create, edit, render, and visually review mathematical animations with Manim Community Edition. Use for Manim scenes, mathematical explainer videos, animated derivations, graphs, geometry, and 3D visualizations. For existing and new Manim CE projects, using the `manim` Python package and CLI.
 ---
 
 # Manim Community
@@ -9,7 +9,7 @@ Turn a mathematical idea into a clear animation and editable, reproducible Pytho
 
 ## Establish the project
 
-- Inspect the scene imports, `pyproject.toml`, lockfile, `manim.cfg`, and existing visual conventions. `manim` is CE; `manimlib` is ManimGL. CE's OpenGL renderer is not ManimGL.
+- Inspect the scene imports, `pyproject.toml`, lockfile, `manim.cfg`, and existing visual conventions. Use the `manim` package and `from manim import ...`. This plugin supports CE only; if imports use `manimlib`, identify that as a different library and do not mix its APIs into CE code.
 - Use the project's interpreter (`uv run python -m manim` or its virtual environment), not whichever `manim` happens to be on PATH. Run `--version` and consult that version's CLI help.
 - For installation, upgrades, or broken native dependencies, read [environment.md](references/environment.md). Respect existing pins unless an upgrade is requested. For a new project, start from [assets/starter](assets/starter), which pins the verified release. Recheck official releases when asked for latest.
 - A scene is executable Python. Inspect unfamiliar scene code and imports before running it, just as with another program.
@@ -33,7 +33,7 @@ Read only the relevant reference:
 | Scene lifecycle, transforms, updaters, renderer debugging | [core.md](references/core.md) |
 | Equations, LaTeX, Typst, fonts, mathematical graphing | [math-and-text.md](references/math-and-text.md) |
 | Moving cameras, 3D, performance, narration, sections | [advanced.md](references/advanced.md) |
-| Larger simulations, attention diagrams, linear algebra, and GL-to-CE adaptation | [complex-examples.md](references/complex-examples.md) |
+| Larger CE simulations and attention diagrams | [complex-examples.md](references/complex-examples.md) |
 | CLI, formats, transparency, caching, visual review | [render-and-review.md](references/render-and-review.md) |
 | Version changes and authoritative entry points | [sources.md](references/sources.md) |
 

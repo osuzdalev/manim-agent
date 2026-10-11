@@ -1,6 +1,6 @@
-# Lessons from larger examples
+# Larger Manim CE examples
 
-Use this reference for substantial simulations and multi-stage explanations. The earlier [manim_skill repository](https://github.com/adithya-s-k/manim_skill) includes CE Lorenz trajectories and a multi-scene attention module, as well as a much larger ManimGL collection. These are useful design references, not a tested CE 0.22 library to import wholesale. Reading their source does not establish that all examples render correctly or explain their mathematics faithfully.
+Use this reference for substantial CE simulations and multi-stage explanations. The earlier repository's [Manim CE examples](https://github.com/adithya-s-k/manim_skill/tree/main/skills/manimce-best-practices/examples) include Lorenz trajectories and a multi-scene attention module. They are useful design references, not a tested CE 0.22 library to import wholesale. Reading their source does not establish that all examples render correctly or explain their mathematics faithfully.
 
 ## ODEs and chaotic systems
 
@@ -17,18 +17,6 @@ For row-query/column-key self-attention, compute `scores = Q @ K.T / sqrt(d_k)`,
 The earlier helper's `softmax` subtracts a global maximum and divides by a global sum with no axis. Its use on a 2D attention matrix therefore normalizes the entire matrix rather than each query row. Do not carry that implementation into an explanatory scene. Its attention-matrix caption also describes a particular token relationship while the matrix is generated randomly; derive the caption from data or explicitly choose illustrative values.
 
 Keep query/key axes and mask orientation explicit. Animate a selected row before showing every head; use fixed-in-frame labels when a camera reveals stacked heads. Avoid independent glyph slices for words: construct labeled token objects directly. Use `DecimalMatrix`, `Matrix`, or reusable vector components with semantic references and valid TeX delimiters.
-
-## Linear algebra and continuous transforms
-
-The GL eigenvector example contrasts a transformed standard basis with an eigenbasis. In CE, use a `NumberPlane`, vectors placed with `c2p`, and public matrix transforms. Verify eigenpairs numerically (`A @ v ≈ λ*v`), and keep the basis matrix and coordinate convention explicit. Do not copy numeric claims from comments without checking them: the earlier example's matrix `[[1,2],[3,1]]` has eigenvalues `1 ± sqrt(6)`, despite comments naming different values.
-
-The GL Laplace-integral example ties a parameter tracker to the graph, area, and formula. In CE use `Axes.plot`, `get_area`, and parameter-derived updates. State the convergence domain (`s > 0` for the real exponential example). If the visible graph stops at T, its area is `(1-exp(-s*T))/s`; the full integral is `1/s`. Distinguish the truncated plot from the infinite-domain identity.
-
-## 3D quantum and wave illustrations
-
-The GL Bloch-sphere examples combine state vectors, a transparent sphere, mesh, labels, and trajectories. Port the mathematical representation, then choose CE `ThreeDScene`, public camera methods, `Arrow3D`, and fixed-orientation labels as appropriate. A Bloch vector is not the same object as a two-component complex state vector; state the parameterization and normalization. Seed any random illustration. Keep occlusion and transparency readable before adding rotation or long trails.
-
-GL APIs such as `InteractiveScene`, `self.frame`, `frame.reorient`, `SurfaceMesh`, `TracingTail`, `set_backstroke`, and `bind_graph_to_func` do not become CE APIs by changing the import. Map each behavior to CE public APIs and render a small vertical slice before porting the entire sequence. Do not install GL merely to fulfill a CE animation request.
 
 ## Validation standard
 
