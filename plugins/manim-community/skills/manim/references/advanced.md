@@ -8,6 +8,8 @@ For 3D use `ThreeDScene`, `ThreeDAxes`, `Surface`, and the public `set_camera_or
 
 Start surfaces at modest resolution. Test occlusion, mesh density, orientation, and apparent scale from the actual camera. Cairo and OpenGL have different capabilities and behavior; render on the backend being delivered. Switching to OpenGL is not automatically a speed improvement.
 
+In CE 0.22's Cairo 3D camera, fixed-in-frame registration includes the current mobject family. `DecimalNumber.set_value()` rebuilds glyph children, and a `Transform` between different captions can change the family too. Newly created glyphs may then be projected into 3D instead of staying on the screen. For a changing fixed-screen number, remove its old family with `self.camera.remove_fixed_in_frame_mobjects(number)`, update its value and position, then register its new family with `self.camera.add_fixed_in_frame_mobjects(number)`. For caption changes, fade between separately registered text objects instead of morphing their glyph families. Verify intermediate video frames; a correct static final frame can conceal the problem. This behavior was reproduced and corrected in the Lorenz test on Cairo; do not assume the same registration mechanics for another renderer.
+
 ## Performance
 
 Measure a representative low-quality render before optimizing. Common costs are reconstructing objects in every updater, LaTeX compilation, excessive graph samples, large surface meshes, high frame rate/resolution, and encoding. Precompute invariant numerical data. Reuse vector objects and update their points when possible. Keep ordinary caching during iteration; disable it only to diagnose cache problems.
