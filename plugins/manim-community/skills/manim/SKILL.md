@@ -1,0 +1,47 @@
+---
+name: manim
+description: Create, edit, render, and visually review mathematical animations with Manim Community Edition. Use for Manim scenes, mathematical explainer videos, animated derivations, graphs, geometry, and 3D visualizations. Supports existing Manim CE projects and new projects; ManimGL/manimlib projects require a deliberate port.
+---
+
+# Manim Community
+
+Turn a mathematical idea into a clear animation and editable, reproducible Python source. Target Manim CE's public API. This package was verified against **0.22.0**; check the installed version before using version-sensitive features.
+
+## Establish the project
+
+- Inspect the scene imports, `pyproject.toml`, lockfile, `manim.cfg`, and existing visual conventions. `manim` is CE; `manimlib` is ManimGL. CE's OpenGL renderer is not ManimGL.
+- Use the project's interpreter (`uv run python -m manim` or its virtual environment), not whichever `manim` happens to be on PATH. Run `--version` and consult that version's CLI help.
+- For installation, upgrades, or broken native dependencies, read [environment.md](references/environment.md). Respect existing pins unless an upgrade is requested. For a new project, start from [assets/starter](assets/starter), which pins the verified release. Recheck official releases when asked for latest.
+- A scene is executable Python. Inspect unfamiliar scene code and imports before running it, just as with another program.
+
+## Explain through motion
+
+For a small animation, give a short plan and implement it. For a longer explainer, first define the audience, mathematical claim, and a few visual beats with estimated timings. Ask only for choices that substantially change the result. Do not require an approval round or a planning document for every scene.
+
+Use [storytelling.md](references/storytelling.md) when developing an explanation. Verify the mathematics, units, domain, and limiting cases separately from whether the picture looks plausible. Keep meaningful objects and color roles consistent between beats. Animate the relationship being explained, not just the arrival of text.
+
+## Implement
+
+Read only the relevant reference:
+
+| Work | Reference |
+| --- | --- |
+| Scene lifecycle, transforms, updaters, renderer debugging | [core.md](references/core.md) |
+| Equations, LaTeX, Typst, fonts, mathematical graphing | [math-and-text.md](references/math-and-text.md) |
+| Moving cameras, 3D, performance, narration, sections | [advanced.md](references/advanced.md) |
+| CLI, formats, transparency, caching, visual review | [render-and-review.md](references/render-and-review.md) |
+| Version changes and authoritative entry points | [sources.md](references/sources.md) |
+
+Prefer `Scene`, `MovingCameraScene`, or `ThreeDScene` with ordinary `construct()` implementations. Keep rendering settings outside scene logic where practical. Derive geometry from data and coordinate transforms rather than pixels. Use semantic equation parts and parameter-driven geometry; avoid brittle glyph indices or expensive per-frame typesetting.
+
+The starter contains independently renderable examples: `SecantToTangent`, `EquationTransform`, `SurfaceDemo`, `CameraDemo`, and an optional `TypstFormula`. Adapt only what the task needs; do not put every example in a new deliverable.
+
+## Render, inspect, improve
+
+1. Render the exact scene at low quality with Cairo unless the project requires OpenGL. Specify the scene class; do not render every class by accident.
+2. Confirm the actual artifact path from output and filesystem. A successful process alone does not establish a correct animation.
+3. Run `scripts/inspect_video.py` with the same Python environment to decode the video and produce timestamped frames, a contact sheet, and JSON metadata. Read the help first. Inspect the images with an available image-viewing tool. Sample the key mathematical and transition moments explicitly when uniform samples miss them.
+4. Fix clipping, overlaps, missing glyphs, broken correspondence, misleading scales, frozen updaters, and unreadable pacing. Use playback when available to judge motion and audio. Still frames do not verify timing or sound; state that limitation if playback is unavailable.
+5. Render the requested final quality and inspect it again. Default to a readable 1080p/30fps MP4 for delivery if the user has not specified another target; preview with `-ql`. Do not automatically choose 4K/60fps.
+
+Deliver the playable video or local file link, source, exact render command, and dependency/version information. Keep the final answer focused on the animation and any material unresolved issue. If rendering is blocked, provide the source and precise blocker; never call unrendered code a finished video.

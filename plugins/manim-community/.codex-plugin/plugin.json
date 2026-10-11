@@ -1,0 +1,30 @@
+{
+  "name": "manim-community",
+  "version": "0.1.0",
+  "description": "Create, render, and visually review mathematical animations with Manim Community Edition.",
+  "author": {
+    "name": "Manim Community plugin contributors"
+  },
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Manim Community",
+    "shortDescription": "Mathematics in motion",
+    "longDescription": "Create, render, and review mathematical animations with Manim Community Edition. Includes current API guidance, reproducible examples, environment diagnostics, and video frame inspection. Local candidate integration for upstream adoption.",
+    "developerName": "Local plugin contributors",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Explain a mathematical idea with a clear Manim animation.",
+      "Improve and render my existing Manim scene.",
+      "Set up or update my Manim Community environment."
+    ],
+    "logo": "./assets/logo-light.svg",
+    "logoDark": "./assets/logo-dark.svg",
+    "composerIcon": "./assets/logo-light.svg",
+    "composerIconDark": "./assets/logo-dark.svg"
+  }
+}
