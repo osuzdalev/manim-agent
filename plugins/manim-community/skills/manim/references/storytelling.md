@@ -1,5 +1,7 @@
 # Build a mathematical explanation
 
+Use a black background, white neutral lines and text, and Manim’s built-in accent colors. Do not restyle mathematical explainers with a custom theme.
+
 Start with one question the viewer can answer by the end. Identify the object that changes, the invariant that stays fixed, and the moment that reveals the relationship. These choices determine the animation.
 
 A useful short sequence is: establish a concrete case → change one quantity → reveal a pattern → connect the visual pattern to notation → state the conclusion and its conditions. Use another structure when the mathematics calls for it; do not force every explanation into a template.

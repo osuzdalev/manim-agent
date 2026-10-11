@@ -14,6 +14,10 @@ Turn a mathematical idea into a clear animation and editable, reproducible Pytho
 - For installation, upgrades, or broken native dependencies, read [environment.md](references/environment.md). Respect existing pins unless an upgrade is requested. For a new project, start from [assets/starter](assets/starter), which pins the verified release. Recheck official releases when asked for latest.
 - A scene is executable Python. Inspect unfamiliar scene code and imports before running it, just as with another program.
 
+## Community visual style
+
+Always use the Manim Community palette: `BLACK` background, `WHITE` neutral geometry, axes, outlines, labels, and prose. Use built-in `BLUE`, `RED`, `GREEN`, `YELLOW`, and their standard variants for meaningful distinctions and emphasis. Keep a quantity's color consistent across its geometry and equations. Do not introduce custom hex palettes, tinted backgrounds, off-white text, or decorative brand themes. Set `background_color = #000000` in the project config so inherited user settings do not change the intended background. The project's official logo colors are logo artwork, not an animation palette.
+
 ## Explain through motion
 
 For a small animation, give a short plan and implement it. For a longer explainer, first define the audience, mathematical claim, and a few visual beats with estimated timings. Ask only for choices that substantially change the result. Do not require an approval round or a planning document for every scene.
@@ -29,6 +33,7 @@ Read only the relevant reference:
 | Scene lifecycle, transforms, updaters, renderer debugging | [core.md](references/core.md) |
 | Equations, LaTeX, Typst, fonts, mathematical graphing | [math-and-text.md](references/math-and-text.md) |
 | Moving cameras, 3D, performance, narration, sections | [advanced.md](references/advanced.md) |
+| Larger simulations, attention diagrams, linear algebra, and GL-to-CE adaptation | [complex-examples.md](references/complex-examples.md) |
 | CLI, formats, transparency, caching, visual review | [render-and-review.md](references/render-and-review.md) |
 | Version changes and authoritative entry points | [sources.md](references/sources.md) |
 

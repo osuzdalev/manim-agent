@@ -72,7 +72,7 @@ def inspect(path, out, count=9, times=None):
     out.mkdir(parents=True, exist_ok=False)
     cols = min(3, len(selected))
     tile_w, tile_h = 480, 310
-    sheet = Image.new("RGB", (cols * tile_w, math.ceil(len(selected) / cols) * tile_h), "#141922")
+    sheet = Image.new("RGB", (cols * tile_w, math.ceil(len(selected) / cols) * tile_h), "black")
     draw = ImageDraw.Draw(sheet)
     samples = []
     for i, (requested, actual, frame) in enumerate(selected):

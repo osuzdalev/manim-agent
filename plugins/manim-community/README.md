@@ -15,6 +15,10 @@ Invoke **Manim Community** or `$manim` and describe the mathematical idea and in
 
 The skill can also be selected automatically for relevant Manim work. It uses Codex's existing file, shell, and image-viewing tools. It does not need an MCP server, account connection, or background service. Installing the plugin itself does not install Python or Manim.
 
+## Visual style
+
+Black background, white neutral geometry and text, and Manim’s built-in blue, red, green, yellow, and related constants for mathematical emphasis. The skill and starter share this rule.
+
 ## Runtime
 
 The bundled starter is pinned to Manim **0.22.0**, tested on Python **3.12** with Cairo. Upstream supports Python >=3.11. Copy the starter to a writable project and run `uv sync`; use `uv sync --extra typst` for the optional Typst scene. Render with the project's interpreter:
