@@ -5,7 +5,7 @@ description: Create, edit, render, and visually review mathematical animations w
 
 # Manim Community
 
-Turn a mathematical idea into a clear animation and editable, reproducible Python source. Target Manim CE's public API. This package was verified against **0.22.0**; check the installed version before using version-sensitive features.
+Turn a mathematical idea into a clear animation and editable, reproducible Python source. Target Manim CE's public API. This package was verified against **0.22.0** and its examples were rendered on **0.22.1**; check the installed version before using version-sensitive features.
 
 ## Establish the project
 
@@ -35,11 +35,15 @@ Read only the relevant reference:
 | Moving cameras, 3D, performance, narration, sections | [advanced.md](references/advanced.md) |
 | Larger CE simulations and attention diagrams | [complex-examples.md](references/complex-examples.md) |
 | CLI, formats, transparency, caching, visual review | [render-and-review.md](references/render-and-review.md) |
+| Parameter-driven motion, rolling/loci, sweeps, limits, loop zooms, verified pitfalls | [techniques.md](references/techniques.md) |
+| Shot language, camera moves, easing, holds, 3D comfort | [cinematography.md](references/cinematography.md) |
+| Old ManimGL or pre-0.15 code found online | [porting.md](references/porting.md) |
+| Multi-scene videos: model/view split, semantic colour, timelines, iteration | [production.md](references/production.md) |
 | Version changes and authoritative entry points | [sources.md](references/sources.md) |
 
 Prefer `Scene`, `MovingCameraScene`, or `ThreeDScene` with ordinary `construct()` implementations. Keep rendering settings outside scene logic where practical. Derive geometry from data and coordinate transforms rather than pixels. Use semantic equation parts and parameter-driven geometry; avoid brittle glyph indices or expensive per-frame typesetting.
 
-The starter contains independently renderable examples: `SecantToTangent`, `EquationTransform`, `SurfaceDemo`, `CameraDemo`, and an optional `TypstFormula`. Adapt only what the task needs; do not put every example in a new deliverable.
+The starter contains independently renderable examples: `SecantToTangent`, `EquationTransform`, `SurfaceDemo`, `CameraDemo`, and an optional `TypstFormula`. Adapt only what the task needs; do not put every example in a new deliverable. [assets/examples](assets/examples) holds tested reference scenes for the techniques and camera references: `LineIntegralCurtain`, `RollingCycloid`, `TimesTableSweep`, `SierpinskiLoopZoom`, `PushInReveal`, `EasedOrbit`. Read them for patterns; copy only what fits.
 
 ## Render, inspect, improve
 

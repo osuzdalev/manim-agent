@@ -4,7 +4,11 @@
 
 Use `Text` for prose, `MarkupText` for styled prose, `MathTex` for LaTeX math, and `Tex` for LaTeX text. Do not write formulas as Unicode lookalikes just to bypass a missing math renderer. If TeX is unavailable, repair it or offer Typst when appropriate.
 
-Use raw Python strings for TeX. Build formulas from meaningful isolated parts (`MathTex("x", "+", "1", "=", "2")`, `substrings_to_isolate`, or deliberate `{{ ... }}` groups). Keep TeX groups syntactically valid when splitting. Inspect the resulting parts when matching or coloring; a glyph's numeric index is not a stable semantic identifier.
+Use raw Python strings for TeX. Build formulas from meaningful parts with separate arguments (`MathTex("x^2", "+", "y^2", "=", "1")`) or deliberate `{{ ... }}` groups (`MathTex(r"{{a}}^2 + {{b}}^2")` gives the parts `a`, `^2 + `, `b`, `^2`). Keep TeX groups syntactically valid when splitting. Inspect the resulting parts when matching or coloring; a glyph's numeric index is not a stable semantic identifier.
+
+**Changed since the 0.20 MathTex rewrite (verified on 0.22.1):**
+- `substrings_to_isolate` and `tex_to_color_map` **no longer split** the formula into submobjects. `MathTex(r"x^2+y^2=1", substrings_to_isolate=["x","y"])` has `len() == 1`. The isolated pieces can be colored and found (`set_color_by_tex`, `get_part_by_tex`), but `TransformMatchingTex` sees one part and simply fades the whole equation. For matching or indexing, use separate arguments or `{{ }}`.
+- `get_part_by_tex` and `set_color_by_tex` match **exact** part strings only. With parts `"x^2", "+", "y^2"`, `get_part_by_tex("y")` returns `None` and `set_color_by_tex("y", RED)` silently does nothing. Check for `None`. `index_of_part_by_tex` was removed; use `index_of_part(part)`.
 
 `TransformMatchingTex` matches TeX parts, not mathematical equivalence. Choose explicit matching, `key_map`, or a staged replacement when a repeated symbol has ambiguous correspondence. After a matching transform, retain the target object reference. Avoid isolating a substring so broadly that unrelated occurrences change color.
 
@@ -24,6 +28,18 @@ Current Typst support is optional. A basic expression is `MathTypst(r"sum_(k=1)^
 - `Axes.plot`, `ParametricFunction`, `ImplicitFunction`, `get_area`, and Riemann rectangles cover distinct mathematical constructions. Choose the object that represents the claim, not the one that is easiest to animate.
 - A numerical approximation is not a proof. State approximations and show convergence honestly. Never evaluate a secant at a zero denominator; show the tangent analytically or make the limiting step explicit.
 - Compare a derivation's algebra with numeric spot checks and known limits. Plotting can conceal algebraic or domain errors.
+- Useful 0.22 constructions:
+  - `get_graph_label`, `get_vertical_line`, `get_T_label`, `i2gp(x, graph)`, `get_secant_slope_group`
+  - `get_area(graph, x_range, bounded_graph=g2)` for the region between curves
+  - `get_riemann_rectangles(..., input_sample_type="left"|"right"|"center", bounded_graph=…)`
+  - `plot_line_graph(xs, ys)`, which returns a `VDict` with keys `line_graph` and `vertex_dots`
+  - `plot_implicit_curve`, `plot_derivative_graph`, `plot_antiderivative_graph`
+  - `axes @ (x, y)`, the same as `c2p`
+- Planes: `ComplexPlane().n2p(z)` with `ApplyComplexFunction` / `ComplexHomotopy` (call `prepare_for_nonlinear_transform()` first on a plane you deform); `PolarPlane(...).pr2pt(r, θ)`.
+- Fields: `ArrowVectorField`; `StreamLines(...).start_animation(warm_up=True, flow_speed=1)`, then `wait`, then `self.play(sl.end_animation())`.
+- `BarChart` defaults to non-palette colors. Always pass `bar_colors=[BLUE, GREEN, …]`.
+- Tables (`Table`, `MathTable`, `DecimalTable`, `IntegerTable`): cell positions are **1-indexed and include label rows and columns**. `get_entries_without_labels()` returns the data alone.
+- Annotations: `Brace`/`BraceLabel`/`BraceBetweenPoints`, `Angle(l1, l2, quadrant=…)` with `Angle.from_three_points`, `RightAngle`, `LabeledDot`, `LabeledLine`, `DashedVMobject`, `SurroundingRectangle(mob, buff=…)` (keyword-only), boolean shapes `Union`/`Intersection`/`Difference`/`Exclusion`.
 
 ## Layout
 

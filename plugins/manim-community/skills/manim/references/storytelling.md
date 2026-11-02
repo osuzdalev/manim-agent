@@ -10,7 +10,7 @@ For longer work, record a compact beat table with purpose, visible objects, math
 
 Introduce symbols next to the objects they denote. Keep color roles stable, but also use labels, shape, or line style so color alone does not carry the explanation. Keep the relevant evidence visible while stating a conclusion. Preserve object identity through transformations when that identity is part of the argument.
 
-Use pauses for reading and reasoning; allow more time for a new equation than for a familiar label. Reveal derivations in meaningful steps. Avoid distracting camera moves, long ornamental introductions, or simultaneous changes that hide cause and effect. Test readability at the actual destination size.
+Use pauses for reading and reasoning; allow more time for a new equation than for a familiar label. Reveal derivations in meaningful steps. Avoid unmotivated camera moves, long ornamental introductions, or simultaneous changes that hide cause and effect. For camera moves, easing choices, and hold lengths, follow [cinematography.md](cinematography.md). Test readability at the actual destination size.
 
 Before rendering, check: Does each visual claim follow mathematically? Is a limit shown as an approach rather than an invalid endpoint? Is a transformation an analogy or a literal equality? Are coordinates, scales, and units consistent? Name the distinction in the animation if it changes what viewers should infer.
 

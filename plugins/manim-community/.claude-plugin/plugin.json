@@ -1,0 +1,15 @@
+{
+  "name": "manim-community",
+  "version": "0.1.6",
+  "description": "Create, render, and visually review mathematical animations with Manim Community Edition.",
+  "author": {
+    "name": "Manim Community plugin contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "manim",
+    "mathematics",
+    "animation",
+    "education"
+  ]
+}

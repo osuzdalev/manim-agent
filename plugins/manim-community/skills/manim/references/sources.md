@@ -1,6 +1,6 @@
 # Sources and maintenance
 
-Reviewed 2026-10-11. Baseline: Manim CE **v0.22.0**, release source commit `a6d5cc02b430fb57d22add51236b6406fbf19d91`.
+Reviewed 2026-10-11; extended 2026-11-02 against **v0.22.1** (camera, fundamentals, and technique references; all bundled examples rendered on 0.22.1). Original baseline: Manim CE **v0.22.0**, release source commit `a6d5cc02b430fb57d22add51236b6406fbf19d91`.
 
 Use these entry points, then inspect the installed version's public API or source for uncertain behavior. Do not treat this snapshot as a perpetual latest-version claim.
 
@@ -23,3 +23,10 @@ Maintenance: check release notes; update the starter pin; inspect changes to pub
 ## Complex CE examples
 
 The earlier repository was inspected at `cef045011722d285692e3381d12d4d637da56e18`, especially the CE files `lorenz_attractor.py`, `attention/helpers.py`, and `attention/scenes.py`. Numerical spot checks confirmed the attention-normalization issue discussed in [complex-examples.md](complex-examples.md). This was a source review with targeted numerical checks, not a rendering certification of that collection. Follow only its `skills/manimce-best-practices/` subtree for implementation references.
+
+## Archive and community references (2026-11-02)
+
+- [The Manim Repository](https://themanimrepository.wordpress.com) (2022): about 30 posts, mostly ManimGL or CE 0.7–0.16. They were mined for techniques only, and [techniques.md](techniques.md) reimplements them for CE 0.22. Tom Edgar's linked [MVPS](https://github.com/Tom-Edgar/MVPS) scripts are ManimGL under AGPL-3.0, and the Lissajous author restricts reuse, so no code was copied.
+- Official docs studied for the fundamentals in [core.md](core.md), [math-and-text.md](math-and-text.md), and [advanced.md](advanced.md): the [building blocks tutorial](https://docs.manim.community/en/stable/tutorials/building_blocks.html), the [reference index](https://docs.manim.community/en/stable/reference.html), the [example gallery](https://docs.manim.community/en/stable/examples.html), and the [moving camera module](https://docs.manim.community/en/stable/reference/manim.scene.moving_camera_scene.html). Each API claim was then checked by introspection or render on 0.22.1.
+- Gallery scenes worth reading for technique: `MovingAngle` (tracker → `Angle` via `become`), `ArgMinExample` (tracker-driven dot on a graph), `GraphAreaPlot` (`get_area` with `bounded_graph`), `PolygonOnAxes` (`always_redraw` tied to axes), `FollowingGraphCamera` (frame tracking plus `Restore`), `MovingZoomedSceneAround` (`ZoomedScene` inset), `SineCurveUnitCircle` (`dt`-driven linked motion).
+- SoME-era CE codebases reviewed for [production.md](production.md). Licences: Polylog repos are MIT; `xiaoxiae/videos` is GPL-3.0; Winstein and Vermeeren repos have no licence (all rights reserved). Ideas only, no code copied. Polylog's SoME1 and SoMEπ standing is inferred, not confirmed by an official results page. No CE source was found for most SoME winners.

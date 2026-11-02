@@ -42,6 +42,11 @@ When latest is requested, check the official changelog and published package met
 | `--flush_cache` | `manim cache clear`; inspect help and scope first |
 | `--custom_folders` | Individual directory settings |
 
+| `[ffmpeg]` config section, `ffmpeg_loglevel` | `[media]`, `media_loglevel` |
+| `-f` (open file browser) | `--show_in_file_browser` |
+
+Also verified on 0.22.1: `--seed N` (or `seed` in config) makes `random`-based scenes reproducible; `--video-codec`, `--pixel-format`, and `--encoder-option KEY=VALUE` control encoding. `-o x.mov --format mp4` produces `x.mov.mp4`, so keep the extension and format consistent.
+
 `--format png` now means last frame only. OpenGL writes media by default; `-p` opens the finished artifact. Output intent is captured at scene construction. Place both construction and render inside `tempconfig` when using the Python API. Use public scene methods rather than patching renderer/file-writer internals around the new `Manager`.
 
 Sources: [installation](https://docs.manim.community/en/stable/installation/uv.html), [0.22 migration](https://docs.manim.community/en/stable/changelog/0.22.0-changelog.html), [0.19 encoding change](https://docs.manim.community/en/stable/changelog/0.19.0-changelog.html).
