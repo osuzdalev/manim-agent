@@ -34,4 +34,4 @@ The earlier repository was inspected at `cef045011722d285692e3381d12d4d637da56e1
 ## ManimGX (2026-11-03)
 
 - [Repository](https://github.com/academa-labs/manimgx) (MIT code; native wheels GPL-3.0-or-later as a whole because of x264), [documentation](https://manimgx.academa.ai), [Coming from Manim CE](https://manimgx.academa.ai/user-guide/coming-from-manim-ce/), [agent primer](https://manimgx.academa.ai/llms.txt), and its own `skills/manimgx/SKILL.md`.
-- Tested **0.1.1** on macOS (Apple silicon) against CE 0.22.1: all bundled examples, plus three heavy benchmark scenes, rendered on both engines and compared frame by frame. See [manimgx.md](manimgx.md). Recheck on each ManimGX release; it is new and changes quickly.
+- Tested **0.1.1** on macOS (Apple silicon) against CE 0.22.1: all bundled examples, three heavy benchmark scenes, and a real 156 s 2D explainer, rendered on both engines and compared frame by frame. Easing exports, font fallback, variable-frame-rate output, and overlay layout warnings were checked directly. See [manimgx.md](manimgx.md). Recheck on each ManimGX release; it is new and changes quickly.
