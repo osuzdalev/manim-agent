@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "manim-community",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Create, render, and visually review mathematical animations with Manim Community Edition.",
   "author": {
     "name": "Manim Community plugin contributors"

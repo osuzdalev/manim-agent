@@ -40,12 +40,13 @@ Read only the relevant reference:
 | Shot language, camera moves, easing, holds, 3D comfort | [cinematography.md](references/cinematography.md) |
 | Old ManimGL or pre-0.15 code found online | [porting.md](references/porting.md) |
 | Multi-scene videos: model/view split, semantic colour, timelines, iteration | [production.md](references/production.md) |
+| Reference-quality films (quadratic formula, Fourier π, linear and complex maps, derivative, Lorenz, 3D): house style and techniques | [gallery.md](references/gallery.md) |
 | Very large scenes on ManimGX: when to switch, engine-neutral files, tested differences | [manimgx.md](references/manimgx.md) |
 | Version changes and authoritative entry points | [sources.md](references/sources.md) |
 
 Prefer `Scene`, `MovingCameraScene`, or `ThreeDScene` with ordinary `construct()` implementations. Keep rendering settings outside scene logic where practical. Derive geometry from data and coordinate transforms rather than pixels. Use semantic equation parts and parameter-driven geometry; avoid brittle glyph indices or expensive per-frame typesetting.
 
-The starter contains independently renderable examples: `SecantToTangent`, `EquationTransform`, `SurfaceDemo`, `CameraDemo`, and an optional `TypstFormula`. Adapt only what the task needs; do not put every example in a new deliverable. [assets/examples](assets/examples) holds tested reference scenes for the techniques and camera references: `LineIntegralCurtain`, `RollingCycloid`, `TimesTableSweep`, `SierpinskiLoopZoom`, `PushInReveal`, `EasedOrbit`. `large_scenes.py` (`BigSurface`, `ManyDots`, `DenseChords`) shows the engine-neutral CE/ManimGX file used for the large-scene benchmarks. Read them for patterns; copy only what fits.
+The starter contains independently renderable examples: `SecantToTangent`, `EquationTransform`, `SurfaceDemo`, `CameraDemo`, and an optional `TypstFormula`. Adapt only what the task needs; do not put every example in a new deliverable. [assets/examples](assets/examples) holds tested reference scenes for the techniques and camera references: `LineIntegralCurtain`, `RollingCycloid`, `TimesTableSweep`, `SierpinskiLoopZoom`, `PushInReveal`, `EasedOrbit`. `large_scenes.py` (`BigSurface`, `ManyDots`, `DenseChords`) shows the engine-neutral CE/ManimGX file used for the large-scene benchmarks. [assets/examples/gallery](assets/examples/gallery) holds nine MIT-licensed films from the ManimGX README. They are the best-crafted Manim-API code available, and six of them render on CE. Read them for patterns; copy only what fits.
 
 ## Render, inspect, improve
 

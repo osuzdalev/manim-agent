@@ -92,6 +92,12 @@ Not available or different, as verified:
 - **TeX is converted to Typst** (via mitex). Plain math works. LaTeX packages, `\def`, and `TexTemplate` preamble macros (the semantic colour macros in [production.md](production.md)) do not convert. Colour parts with `{{ }}` and `set_color` instead.
 - **Fonts differ.** Text uses bundled Noto fonts, so line widths differ slightly. Re-check tight layouts. No font, or a missing one, falls back to a serif face (see above).
 - **No `rate_functions` module.** `rate_functions.ease_in_out_sine` raises `ImportError`; import `ease_in_out_sine` directly.
+- **ManimGX-only conveniences that break on CE.** Avoid these in engine-neutral files:
+  - `self.camera.frame` in a plain `Scene`; on CE, use `MovingCameraScene`, which works on both.
+  - `MathTex.get_parts_by_tex(…, substring=False)`; build parts as separate arguments.
+  - `MeshMobject` (lit meshes, vertex colours).
+  - `{{ }}` groups inside words.
+  See [gallery.md](gallery.md) for tested ports.
 - **Variable-frame-rate MP4.** Held frames are not repeated: the 156 s explainer had 3,085 frames instead of 4,695, with identical timing. Players handle this. For editors or upload targets that want constant frame rate, re-encode (verified to give 30/1 and the same duration):
 
   ```sh
