@@ -30,8 +30,9 @@ def diagnose():
         "imports": imports,
         "optional_executables": {
             name: shutil.which(name)
-            for name in ("uv", "latex", "dvisvgm", "xelatex", "ffmpeg", "ffprobe")
+            for name in ("uv", "uvx", "latex", "dvisvgm", "xelatex", "ffmpeg", "ffprobe", "manimgx")
         },
+        "large_scene_engine": "ManimGX runs from its own Python 3.13+ tool env (uvx --python 3.13 --from manimgx manimgx); see references/manimgx.md.",
         "note": "Imports do not verify TeX packages, font availability, graphics contexts, or a complete render.",
     }
     return report

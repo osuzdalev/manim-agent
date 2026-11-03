@@ -1,6 +1,6 @@
 ---
 name: manim
-description: Create, edit, render, and visually review mathematical animations with Manim Community Edition. Use for Manim scenes, mathematical explainer videos, animated derivations, graphs, geometry, and 3D visualizations. For existing and new Manim CE projects, using the `manim` Python package and CLI.
+description: Create, edit, render, and visually review mathematical animations with Manim Community Edition. Use for Manim scenes, mathematical explainer videos, animated derivations, graphs, geometry, and 3D visualizations. For existing and new Manim CE projects, using the `manim` Python package and CLI; very large scenes render on ManimGX, a faster engine with the CE API.
 ---
 
 # Manim Community
@@ -9,7 +9,8 @@ Turn a mathematical idea into a clear animation and editable, reproducible Pytho
 
 ## Establish the project
 
-- Inspect the scene imports, `pyproject.toml`, lockfile, `manim.cfg`, and existing visual conventions. Use the `manim` package and `from manim import ...`. This plugin supports CE only; if imports use `manimlib`, identify that as a different library and do not mix its APIs into CE code.
+- Inspect the scene imports, `pyproject.toml`, lockfile, `manim.cfg`, and existing visual conventions. Use the `manim` package and `from manim import ...`. This plugin targets the CE API; if imports use `manimlib`, identify that as a different library and do not mix its APIs into CE code.
+- **Very large scenes use ManimGX.** Switch when render time is the bottleneck: thousands of mobjects or subpaths, large geometry rebuilt every frame, high-resolution surfaces, simulations, or long 1080p60 renders. ManimGX is a Rust/GPU engine with the CE API. Keep small scenes on CE. If the project already imports `manimgx`, follow [manimgx.md](references/manimgx.md) for its CLI and differences.
 - Use the project's interpreter (`uv run python -m manim` or its virtual environment), not whichever `manim` happens to be on PATH. Run `--version` and consult that version's CLI help.
 - For installation, upgrades, or broken native dependencies, read [environment.md](references/environment.md). Respect existing pins unless an upgrade is requested. For a new project, start from [assets/starter](assets/starter), which pins the verified release. Recheck official releases when asked for latest.
 - A scene is executable Python. Inspect unfamiliar scene code and imports before running it, just as with another program.
@@ -39,11 +40,12 @@ Read only the relevant reference:
 | Shot language, camera moves, easing, holds, 3D comfort | [cinematography.md](references/cinematography.md) |
 | Old ManimGL or pre-0.15 code found online | [porting.md](references/porting.md) |
 | Multi-scene videos: model/view split, semantic colour, timelines, iteration | [production.md](references/production.md) |
+| Very large scenes on ManimGX: when to switch, engine-neutral files, tested differences | [manimgx.md](references/manimgx.md) |
 | Version changes and authoritative entry points | [sources.md](references/sources.md) |
 
 Prefer `Scene`, `MovingCameraScene`, or `ThreeDScene` with ordinary `construct()` implementations. Keep rendering settings outside scene logic where practical. Derive geometry from data and coordinate transforms rather than pixels. Use semantic equation parts and parameter-driven geometry; avoid brittle glyph indices or expensive per-frame typesetting.
 
-The starter contains independently renderable examples: `SecantToTangent`, `EquationTransform`, `SurfaceDemo`, `CameraDemo`, and an optional `TypstFormula`. Adapt only what the task needs; do not put every example in a new deliverable. [assets/examples](assets/examples) holds tested reference scenes for the techniques and camera references: `LineIntegralCurtain`, `RollingCycloid`, `TimesTableSweep`, `SierpinskiLoopZoom`, `PushInReveal`, `EasedOrbit`. Read them for patterns; copy only what fits.
+The starter contains independently renderable examples: `SecantToTangent`, `EquationTransform`, `SurfaceDemo`, `CameraDemo`, and an optional `TypstFormula`. Adapt only what the task needs; do not put every example in a new deliverable. [assets/examples](assets/examples) holds tested reference scenes for the techniques and camera references: `LineIntegralCurtain`, `RollingCycloid`, `TimesTableSweep`, `SierpinskiLoopZoom`, `PushInReveal`, `EasedOrbit`. `large_scenes.py` (`BigSurface`, `ManyDots`, `DenseChords`) shows the engine-neutral CE/ManimGX file used for the large-scene benchmarks. Read them for patterns; copy only what fits.
 
 ## Render, inspect, improve
 
