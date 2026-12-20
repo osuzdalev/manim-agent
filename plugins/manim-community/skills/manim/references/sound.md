@@ -34,3 +34,16 @@ Call `score.growing_chord(times, pitches)` with one onset in seconds and one new
 - Check the export, including the first syllable, a quiet gap, every important onset, the loudest chord, mono compatibility and the tail. Compare the decoded audio with the video clock. Meter readings flag possible faults. They do not prove intelligibility, absence of distraction or a good musical choice.
 
 For an original narration, follow [the writing and timing guide](narration.md). Respect the user’s recording and voice preferences. Do not use paid services, upload recordings or imitate a particular speaker without an appropriate request.
+
+## Optional offline English guide voice
+
+After drafting, listen to a timed read. If a local guide is appropriate, create the WAV before rendering. From a generated project with a timed JSON script, run the following.
+
+```sh
+uv run python tools/narrate.py PathsToTheMiddle.json --speed 1.055
+uv run python tools/studio.py render paths.py PathsToTheMiddle
+```
+
+The [guide reader](../scripts/narrate.py) accepts stock English voices and produces a mono recording plus a JSON log of the actual line timings. It leaves space for bracketed sound descriptions. A line that cannot fit comfortably raises an error before a track is written. Rewrite the line or extend the action. The script refuses to replace a prior take. To audition a second one, use a separate directory, e.g. `--out alternate`. Listen for punctuation, mathematical pronunciation and meaningful pauses, then retain the intended take. Supply a personal recording directly if preferred.
+
+This Mac has a separate local runtime under `~/.local/share/manim-studio/narration`. The project and the plugin stay usable without it. On another machine the optional dependencies are Python 3.12 with `kokoro-onnx==0.6.1` in a separate environment, plus [Kokoro v1.0 ONNX and the matching stock voices](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0). Use `kokoro-v1.0.onnx` and `voices-v1.0.bin`. The reader verifies both file digests. It can use the separate interpreter under that directory’s `.venv` or run directly with the optional interpreter and `--models DIRECTORY`. The plugin package carries no models and the helper makes no network requests.

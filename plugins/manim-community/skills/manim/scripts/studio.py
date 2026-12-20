@@ -43,7 +43,7 @@ def project(dest, example="starter"):
         keys = list(FILMS) if example == "all" else [example]
         for name in ["film_tools.py"] + [n for k in keys for n in (k + ".py", FILMS[k] + ".json")]:
             sources[films / name] = name
-    for name in ("studio.py", "inspect_video.py", "doctor.py"):
+    for name in ("studio.py", "inspect_video.py", "doctor.py", "narrate.py"):
         sources[HERE / name] = f"tools/{name}"
     for source in sources:
         if not source.is_file() or source.is_symlink():
@@ -71,6 +71,8 @@ def project(dest, example="starter"):
             "Bracketed lines describe sounds. Each film synthesizes its own original sound cues. "
             "Add your synchronized mono 16-bit PCM recording at `voice/<SceneClass>.wav`, "
             "including any leading silence. The recording must fit the timeline. "
+            "For an optional local English guide voice, run `uv run python tools/narrate.py <SceneClass>.json` "
+            "before rendering. This needs the separate Kokoro ONNX runtime. It never replaces an existing take. "
             "Set FILM_AUDIO=score for the sound cues alone or FILM_AUDIO=0 for silence. "
             "A sidecar SRT is exported separately. Keep the scene clock and script in sync when editing.\n"
         )

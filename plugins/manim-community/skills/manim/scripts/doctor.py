@@ -39,6 +39,8 @@ def diagnose():
         warnings.append(
             "This PyAV build was withdrawn. Update the project's PyAV lock before decoding audio."
         )
+    voice = Path.home() / ".local/share/manim-studio/narration"
+    runtime = voice / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
     report = {
         "python": sys.version.split()[0],
         "executable": sys.executable,
@@ -51,6 +53,9 @@ def diagnose():
         },
         "project_pins": pins,
         "warnings": warnings,
+        "local_guide_voice_files_present": all(
+            p.is_file() for p in (runtime, voice / "kokoro-v1.0.onnx", voice / "voices-v1.0.bin")
+        ),
         "note": "Imports do not verify TeX packages, font availability, graphics contexts, or a complete render.",
     }
     return report
