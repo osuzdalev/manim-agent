@@ -1,0 +1,85 @@
+{
+  "duration": 80,
+  "lines": [
+    [
+      0.25,
+      4.24,
+      "At each fork, this dot makes a fresh fifty-fifty choice."
+    ],
+    [
+      4.52,
+      8.35,
+      "After four turns, it can land in five places."
+    ],
+    [
+      8.75,
+      12.25,
+      "So, is the chance of hitting the middle one in five?"
+    ],
+    [
+      13.55,
+      17.92,
+      "To reach the far left, you'd have to turn left every time."
+    ],
+    [
+      18.4,
+      22.64,
+      "For the middle, you need two lefts and two rights. But in what order?"
+    ],
+    [
+      23.18,
+      26.95,
+      "You could start with both lefts. Or you could alternate."
+    ],
+    [
+      27.27,
+      31.2,
+      "Different paths can take you to exactly the same place."
+    ],
+    [
+      31.64,
+      35.65,
+      "Could you count the paths without listing them all?"
+    ],
+    [
+      36.1,
+      40.95,
+      "Start with a one. How many paths can reach this point?"
+    ],
+    [
+      41.35,
+      46.6,
+      "Every path comes along one of these lines. Just add the two numbers above."
+    ],
+    [
+      47.1,
+      51.25,
+      "Listen. Each new row adds one note to the chord."
+    ],
+    [
+      51.3,
+      58.4,
+      "[The chord grows from one note to five as the rows appear.]"
+    ],
+    [
+      58.55,
+      62.76,
+      "See that six? Three paths from one side, and three from the other."
+    ],
+    [
+      63.1,
+      68.42,
+      "There are sixteen paths in all. And it's the paths that are equally likely."
+    ],
+    [
+      68.8,
+      73.6,
+      "That gives the middle six chances out of sixteen, or three eighths."
+    ],
+    [
+      74,
+      79.7,
+      "You're six times as likely to land in the middle as on the far left."
+    ]
+  ]
+}

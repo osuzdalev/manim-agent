@@ -1,38 +1,51 @@
-# Manim Community for Codex
+# Manim Community · 0.2.0
 
-A skills-based plugin for creating mathematical explanations with Manim Community Edition. It combines concise authoring guidance, version-aware setup and migration notes, runnable examples, and inspection of the actual rendered video.
+A local plugin for turning mathematical and scientific ideas into editable films with [Manim Community Edition](https://www.manim.community/). Use **$manim** with a subject, audience and desired result. The skill puts a question and a visual experiment first, then writes, renders and checks the explanation. It includes a [3Blue1Brown viewing guide](skills/manim/references/3blue1brown.md), [transcript analysis](skills/manim/references/transcript-study.md), [SoME judging commentary](skills/manim/references/judging.md) and [18 additional film studies](skills/manim/references/some.md).
 
-This is a local candidate integration, structured for possible upstream adoption. It has not been published or endorsed by the Manim Community project. The official Manim logos remain attributed to their upstream authors.
+This independent local project has no affiliation with the creators or maintainers of the works it studies. Their footage, voices and scores are not distributed. The original film code produces its own sound locally. The plugin requires no service, API key, account connection or background process.
 
-## Use
+## Try it
 
-Invoke **Manim Community** or `$manim` and describe the mathematical idea and intended audience. For example:
+> Use $manim to explain why an equal chance at each fork does not make every destination equally likely. Let me follow two paths. Add a soft piano chord that grows with each row, and render a 1080p video.
 
-- “Explain why the derivative of x² is 2x with an animated secant approaching a tangent.”
-- “Animate this derivation, keep corresponding symbols aligned, and render an MP4.”
-- “Inspect my Manim scene for incorrect updater behavior and clipped labels.”
-- “Upgrade this CE project to the latest stable release and verify its renders.”
+> Use $manim to make the reasoning in my existing scene clearer. Find the first place a learner has to guess what changed. Fix it and review the transition in the rendered file.
 
-The skill can also be selected automatically for relevant Manim work. It uses Codex's existing file, shell, and image-viewing tools. It does not need an MCP server, account connection, or background service. Installing the plugin itself does not install Python or Manim.
+## Five editable films
 
-## Visual style
+| Project choice | Scene | What to notice |
+| --- | --- | --- |
+| [paths](skills/manim/assets/films/paths.py) | PathsToTheMiddle | A guess is tested against counted paths. At 51 seconds, one note enters for every reachable point. |
+| [tower](skills/manim/assets/films/tower.py) | StraightLines | An overhead view turns a spatial puzzle into a right triangle. |
+| [mirror](skills/manim/assets/films/mirror.py) | EllipticMirror | Two lengths unfold onto a ruler. A wave of 180 reflected rays makes the invariant visible. |
+| [sunflower](skills/manim/assets/films/sunflower.py) | SunflowerTurns | A direction nearly repeats after 21 steps. A second count reveals the opposite spiral. |
+| [beats](skills/manim/assets/films/beats.py) | HearingBeats | The actual tones and the moving arrows share a mathematical clock. There is no backing track. |
 
-Black background, white neutral geometry and text, and Manim’s built-in blue, red, green, yellow, and related constants for mathematical emphasis. The skill and starter share this rule.
+The five films work with their own instrumental cues or a timed local recording. Read [writing and timing](skills/manim/references/narration.md) and [sound design](skills/manim/references/sound.md). Music stays very quiet, with no percussion or recurring accompaniment. A change in the sound should explain a change in the picture.
 
-## Runtime
+## Project commands
 
-The bundled starter is pinned to Manim **0.22.0**, tested on Python **3.12** with Cairo. Upstream supports Python >=3.11. Copy the starter to a writable project and run `uv sync`; use `uv sync --extra typst` for the optional Typst scene. Render with the project's interpreter:
+From this package root, choose a **new writable location outside the package**. Python 3.11 or later, uv and the platform’s Cairo build dependencies are needed for this workflow. The starter pins Manim CE 0.22.1. The five films use LaTeX and dvisvgm. Use `--example starter` and `scenes.py SecantToTangent` for a no-LaTeX preview.
 
 ```sh
-uv run python -m manim -ql scenes.py SecantToTangent
+python3 skills/manim/scripts/studio.py new ~/my-manim-film --example paths
+cd ~/my-manim-film
+uv sync
+uv run python tools/doctor.py
+uv run python tools/studio.py render paths.py PathsToTheMiddle
+uv run python tools/studio.py render paths.py PathsToTheMiddle --final
 ```
 
-The graph example uses Pango text and does not require LaTeX. `EquationTransform` requires LaTeX and dvisvgm. `TypstFormula` uses the optional Typst Python package. Additional OS build dependencies depend on the platform; see the skill's environment reference.
+The creator copies code and configuration. It does not install dependencies. Review Python files before running them. Each render gets its own folder with the video, source hashes, command line, log, inspection JSON, contact sheet and any subtitles. Use `--example all` for all films and the starter. The optional Typst starter needs `uv sync --extra typst`. See [environment](skills/manim/references/environment.md) and [render and review](skills/manim/references/render-and-review.md).
 
-Examples cover parameter-driven graphing, semantic equation transforms, a 3D surface, a moving camera, and Typst mathematics. The video inspector creates full-size samples, a contact sheet, and metadata using PyAV/Pillow. Contact sheets support visual review; they do not replace playback for motion or audio checks.
+## Local installation
 
-## Scope
+If the local marketplace is already registered, refresh from the client you use.
 
-This plugin exclusively supports Manim Community Edition: the `manim` package, its public APIs, and its Cairo/OpenGL renderers. Narration and presentation integrations are optional workflows whose dependencies must be checked separately. This version's test evidence covers macOS ARM64 and Cairo, not every supported platform or OpenGL.
+```sh
+codex plugin add manim-community@manim-local
+claude plugin update manim-community@manim-local --scope user
+```
 
-Sources and maintenance guidance are in `skills/manim/references/sources.md`. Logo provenance and license notices are in `THIRD_PARTY_NOTICES.md` and `assets/licenses/`.
+For a new installation, register the directory containing the marketplace manifests first, then use `codex plugin add manim-community@manim-local` or `claude plugin install manim-community@manim-local --scope user`. Start a new session to reload skill discovery. The native CE workflow was tested with Cairo on Apple silicon. Other platforms and renderers need independent verification.
+
+See [sources](skills/manim/references/sources.md), [license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

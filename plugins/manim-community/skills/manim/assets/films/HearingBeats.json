@@ -1,0 +1,80 @@
+{
+  "duration": 49,
+  "lines": [
+    [
+      0.1,
+      1.25,
+      "Listen."
+    ],
+    [
+      1.4,
+      4.4,
+      "[Two tones pulse together.]"
+    ],
+    [
+      4.8,
+      7.2,
+      "Here's one steady note."
+    ],
+    [
+      7.94,
+      10.36,
+      "And here's another."
+    ],
+    [
+      10.86,
+      14.45,
+      "Think of each wave cycle as a turn of an arrow."
+    ],
+    [
+      14.75,
+      17.1,
+      "Add the arrows, tip to tail."
+    ],
+    [
+      17.23,
+      20.44,
+      "The yellow line gives the amplitude of the sum."
+    ],
+    [
+      20.75,
+      24.3,
+      "Ride along with the blue arrow. It looks still."
+    ],
+    [
+      24.4,
+      27.38,
+      "Halfway around, the waves cancel."
+    ],
+    [
+      27.75,
+      31.4,
+      "One full turn, and they're back in step."
+    ],
+    [
+      31.6,
+      32.55,
+      "Listen again."
+    ],
+    [
+      32.66,
+      36.5,
+      "[The amplitude swells once per second.]"
+    ],
+    [
+      36.8,
+      40.4,
+      "What if the second note goes up one more hertz?"
+    ],
+    [
+      40.66,
+      44.5,
+      "[The amplitude now swells twice per second.]"
+    ],
+    [
+      44.85,
+      48.85,
+      "The beat frequency is the difference between the two frequencies."
+    ]
+  ]
+}

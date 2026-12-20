@@ -22,7 +22,7 @@ Use this reference for multi-scene videos and series. A single short animation n
 ## Timelines as data
 
 - **Event timing.** Compute start times from the model (signal arrival, BFS depth, simulation time) and express each event as `Succession(Wait(t0), anim)` or `AnimationGroup(Wait(t0), anim, lag_ratio=1)`. Play them all in one group, so the schedule is data rather than a chain of `self.play` calls.
-- **Sound on the same clock.** `self.add_sound(path, time_offset=t0, gain=…)` uses those timestamps. Draw clicks and pops from small pools of files for variety, and keep audio files in the project.
+- **Sound on the same clock.** `self.add_sound(path, time_offset=t0, gain=…)` schedules audio relative to the current scene time. For absolute times, schedule the full track before the first play. Share the event clock with the animation. Leave speech clear, use silence freely, and follow [sound design](sound.md) for restrained harmonic cues.
 - **Narration-led editing.** Some creators record voice per line and cut in an editor. Their scenes then contain almost no `wait()`, and timing lives in the edit. Choose one source of truth for timing: the voiceover library, the edit, or the scene.
 
 ## Semantic colour, defined once
@@ -47,7 +47,7 @@ Set defaults once (`Text.set_default(font=…)`, `MathTex.set_default(tex_templa
 ## Equation morph discipline
 
 - Segment with `{{ }}` or separate arguments and use `TransformMatchingTex`, with `key_map` for renamed parts. See [math-and-text.md](math-and-text.md) for the 0.20+ isolation change.
-- For hard cases, map glyphs explicitly. While iterating, overlay `index_labels(eq[0])` (exported by CE) to read glyph indices, gated on low quality so it never ships.
+- For repeated expressions, give the terms explicit keys and pass each as a separate TeX argument. Use `index_labels(eq[0])` only for local debugging. Remove any index overlay before delivery.
 - Avoid long chains of hard-coded slice indices with `ReplacementTransform`. They break whenever a TeX string changes.
 
 ## Iteration and quality gates

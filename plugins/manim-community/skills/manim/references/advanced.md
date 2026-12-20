@@ -32,13 +32,13 @@ In CE 0.22's Cairo 3D camera, fixed-in-frame registration includes the current m
 
 Measure a representative low-quality render before optimizing. Common costs are reconstructing objects in every updater, LaTeX compilation, excessive graph samples, large surface meshes, high frame rate/resolution, and encoding. Precompute invariant numerical data. Reuse vector objects and update their points when possible. Keep ordinary caching during iteration; disable it only to diagnose cache problems.
 
-Timing: `pause(d)` is `wait(d, frozen_frame=True)` and does not run updaters. `wait()` decides automatically and renders live frames only if there are updaters, time-based updaters, or a `stop_condition`. `wait_until(cond, max_time=60)` waits for a condition.
+Timing: `pause(d)` is `wait(d, frozen_frame=True)` and does not run updaters. `wait()` can freeze when a mobject updater has no `dt` argument. Time-based updaters, scene updaters, `always_update_mobjects` or a stop condition can keep it live. Use `self.wait(d, frozen_frame=False)` when required. `wait_until(cond, max_time=60)` waits for a condition.
 
 Split a long production into scenes and use `next_section()` when editorial handoffs are needed. `next_section(name, skip_animations=True)` fast-forwards finished sections during iteration, and `--save_sections` writes one clip per section. Preserve compatible resolution, fps, colors, and sound settings across concatenated clips. Avoid parallel writes into the same TeX/media/output locations.
 
 ## Sound and optional ecosystem integrations
 
-For local audio, the public `add_sound` and `add_subcaption` methods provide timeline attachment. Verify actual duration and final synchronization. For requested narrated lessons, consult the current [Manim Voiceover documentation](https://voiceover.manim.community/) and test compatibility with the project's CE release before adding it. Upstream's voiceover guide is an entry point, not evidence that every provider or plugin has been tested against 0.22.0.
+For local audio, the public `add_sound` and `add_subcaption` methods provide timeline attachment. Verify actual duration and final synchronization. For requested narrated lessons, consult the current [Manim Voiceover documentation](https://voiceover.manim.community/) and test compatibility with the project's CE release before adding it. Upstream's voiceover guide is an entry point, not evidence that every provider or plugin has been tested against 0.22.1. See [the sound guide](sound.md) for a tested local WAV workflow.
 
 Likewise, presentation plugins such as slides integrations have independent version constraints. Inspect their current documentation only when that workflow is requested. Keep optional dependencies out of the core runtime until needed.
 

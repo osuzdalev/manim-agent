@@ -1,6 +1,6 @@
 # Environment and upgrades
 
-Verified baseline: Manim CE 0.22.0, Python 3.12; upstream requires Python >=3.11. The baseline is a tested release, not a permanent claim about latest.
+The verified baseline is Manim CE 0.22.1 on Python 3.12. CE requires Python 3.11 or newer. [Release 0.22.1](https://docs.manim.community/en/stable/changelog/0.22.1-changelog.html) fixes Pillow 13 image compatibility and expanding very short lines. Recheck the latest stable release when requested.
 
 ## Discover first
 
@@ -41,7 +41,6 @@ When latest is requested, check the official changelog and published package met
 | `--force_window` | OpenGL `--live-preview` |
 | `--flush_cache` | `manim cache clear`; inspect help and scope first |
 | `--custom_folders` | Individual directory settings |
-
 | `[ffmpeg]` config section, `ffmpeg_loglevel` | `[media]`, `media_loglevel` |
 | `-f` (open file browser) | `--show_in_file_browser` |
 

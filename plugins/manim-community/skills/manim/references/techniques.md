@@ -45,7 +45,7 @@ Integrating an ODE inside a `dt` updater makes the trajectory depend on frame ra
 
 ## Pitfalls confirmed on 0.22.1
 
-- `point_from_proportion(α)` is proportional to **arc length**, not to the curve's parameter. For r(t) = (t², 0), t ∈ [0, 2], proportion 0.5 gives x = 2.0, while r(1) has x = 1.0. Map parameter samples with `axes.c2p(*r(t))`.
+- `point_from_proportion(α)` estimates lengths to choose a Bézier segment, then uses its local parameter. For `CubicBezier(ORIGIN, ORIGIN, ORIGIN, 4*RIGHT)`, α = 0.5 gives x = 0.5 even though half the distance is x = 2. For physical time, evaluate the model directly. For approximate constant speed, sample sufficiently many points, sum the distances between samples, and invert that table with `np.interp`. Refine until intermediate positions agree within the desired tolerance. The [mirror film](../assets/films/mirror.py) uses the exact two leg lengths.
 - `wait()` renders a frozen frame unless something has a time-based updater (a parameter literally named `dt`), the scene has updaters, `stop_condition` is set, or `always_update_mobjects` is true. Use `self.wait(d, frozen_frame=False)` for non-`dt` updaters that must keep running.
 - Updaters do not run before the first frame. Lay out tracker-driven labels before adding them.
 - Several `.animate` builders on the **same** mobject in one `play()` conflict and only the last wins. In a test, `play(s.animate.shift(RIGHT*2), s.animate.set_color(RED))` left the square at the origin. Chain them instead: `s.animate.shift(RIGHT*2).set_color(RED)`.

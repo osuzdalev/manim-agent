@@ -12,7 +12,9 @@ Much Manim code online is ManimGL (`from manimlib import *`, 3Blue1Brown's libra
 | `self.frame`, `frame.reorient`, `fix_in_frame()`, `TexText`, `ParametricCurve` | ManimGL |
 | `from manim import *` with `axes.plot`, `Create`, `MathTex` | CE |
 
-## Name map (checked on 0.22.1: old names absent, new names present)
+## Preferred spellings on 0.22.1
+
+Some older names, including `ApplyMethod`, remain available.
 
 | Old | CE 0.22 |
 | --- | --- |
@@ -22,7 +24,7 @@ Much Manim code online is ManimGL (`from manimlib import *`, 3Blue1Brown's libra
 | `GraphScene` + `get_graph` | `Axes(...)` + `axes.plot(f, x_range=...)` |
 | `ParametricCurve`, `ParametricFunction(t_min=…, t_max=…)` | `ParametricFunction(f, t_range=[a, b, step])` or `axes.plot_parametric_curve` |
 | `ParametricSurface(u_min=…, …)` | `Surface(func, u_range=[…], v_range=[…], resolution=(m, n))` |
-| `FadeInFromDown` / `FadeInFrom(m, UP)` | `FadeIn(m, shift=UP)` |
+| Enter from below or above | `FadeIn(m, shift=UP)` starts below and travels up. To enter from above, use `shift=DOWN`. |
 | `self.play(m.method, arg)` / `ApplyMethod` | `self.play(m.animate.method(arg))` |
 | `self.play(t.set_value, x)` | `self.play(t.animate.set_value(x))` |
 | `self.frame` / `camera.frame` on a plain `Scene` | `MovingCameraScene` + `self.camera.frame` |

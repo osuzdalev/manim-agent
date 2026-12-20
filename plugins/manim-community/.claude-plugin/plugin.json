@@ -1,7 +1,7 @@
 {
   "name": "manim-community",
-  "version": "0.1.9",
-  "description": "Create, render, and visually review mathematical animations with Manim Community Edition.",
+  "version": "0.2.0",
+  "description": "Create, render and review original mathematical explanations with Manim Community Edition, from the first visual question to the final sound mix.",
   "author": {
     "name": "Manim Community plugin contributors"
   },
@@ -10,6 +10,8 @@
     "manim",
     "mathematics",
     "animation",
-    "education"
+    "education",
+    "visualization",
+    "narration"
   ]
 }

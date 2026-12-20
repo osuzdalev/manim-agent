@@ -2,9 +2,9 @@
 
 [ManimGX](https://github.com/academa-labs/manimgx) runs Manim CE's API on a Rust/wgpu GPU engine. Tested here: **0.1.1** against CE **0.22.1** on Apple silicon, 2026-11-03. Everything else in this skill still applies: the palette, storytelling, mathematical checks, and review loop.
 
-## When to switch
+## When to consider it
 
-CE is the default. Switch a scene to ManimGX when render time is the bottleneck:
+CE is the default for all scenes. Keep a project on CE unless the user requests GX or the project already uses it. In those cases the following workloads are worth comparing.
 
 - Thousands of mobjects, or one mobject with thousands of subpaths.
 - Large geometry rebuilt every frame (`become`, `always_redraw`).

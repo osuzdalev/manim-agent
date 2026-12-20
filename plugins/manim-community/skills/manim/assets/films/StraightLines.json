@@ -1,0 +1,100 @@
+{
+  "duration": 96,
+  "lines": [
+    [
+      0.25,
+      5.75,
+      "Every one of these lines is perfectly straight. So where does that curve come from?"
+    ],
+    [
+      6.1,
+      10.05,
+      "Imagine two identical rings, one above the other."
+    ],
+    [
+      10.45,
+      14.95,
+      "Connect matching points with straight lines, and you get a cylinder."
+    ],
+    [
+      15.45,
+      20.72,
+      "Keep the bottom ends fixed. Now slide the top ends a third of the way around."
+    ],
+    [
+      21.25,
+      25.15,
+      "The lines get longer, and the middle pulls in."
+    ],
+    [
+      25.8,
+      29.52,
+      "If each ring has radius two, how narrow is that waist?"
+    ],
+    [
+      30.8,
+      34.65,
+      "Pick just one line, and look straight down."
+    ],
+    [
+      35.65,
+      40.46,
+      "The rings line up, and our line looks like a chord of a circle."
+    ],
+    [
+      40.9,
+      45.64,
+      "The endpoints are a hundred and twenty degrees apart. Mark the midpoint."
+    ],
+    [
+      46.12,
+      51.2,
+      "The line from the center cuts that angle in half, giving us a sixty degree angle."
+    ],
+    [
+      51.55,
+      55.94,
+      "So the distance we want is twice the cosine of sixty degrees. One."
+    ],
+    [
+      56.15,
+      61.32,
+      "Put all the lines back. Each midpoint is one unit from the axis."
+    ],
+    [
+      62.02,
+      66.55,
+      "But why does the surface curve as we move away from the middle?"
+    ],
+    [
+      66.95,
+      71.94,
+      "Go a fraction of the way to the top. Call that fraction t."
+    ],
+    [
+      72.15,
+      77.92,
+      "From above, you've gone that same fraction of the way along half the chord."
+    ],
+    [
+      78.14,
+      82.48,
+      "Pythagoras gives the radius at every height. Notice the square."
+    ],
+    [
+      82.8,
+      87.32,
+      "Reverse the twist. The step changes sign. Its square stays the same."
+    ],
+    [
+      87.75,
+      92.65,
+      "Both families of straight lines trace exactly the same surface."
+    ],
+    [
+      92.95,
+      95.82,
+      "A hyperboloid of one sheet."
+    ]
+  ]
+}

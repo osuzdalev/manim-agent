@@ -1,0 +1,65 @@
+{
+  "duration": 51.4,
+  "lines": [
+    [
+      0.3,
+      4,
+      "Which way do you see these spirals turning?"
+    ],
+    [
+      4.82,
+      8.15,
+      "Start with one seed. Turn by the golden angle."
+    ],
+    [
+      8.25,
+      11.42,
+      "Place each new seed a little farther out."
+    ],
+    [
+      11.7,
+      16.75,
+      "We only turn counterclockwise. So where do the clockwise spirals come from?"
+    ],
+    [
+      17.1,
+      20.56,
+      "Look for a seed almost in the starting direction."
+    ],
+    [
+      20.7,
+      25.79,
+      "Twenty steps miss by a lot. One more, and we're just past it."
+    ],
+    [
+      26.5,
+      30.5,
+      "Twenty-one steps give us just over eight full turns."
+    ],
+    [
+      30.65,
+      34.3,
+      "That little bit extra bends the chain counterclockwise."
+    ],
+    [
+      34.5,
+      38.7,
+      "Now jump thirty-four seeds. That's just shy of thirteen turns."
+    ],
+    [
+      38.95,
+      42.25,
+      "Each jump slips back a few degrees."
+    ],
+    [
+      42.85,
+      46.8,
+      "Trace both paths again, starting at the same seed."
+    ],
+    [
+      47.35,
+      51.05,
+      "The seeds never moved. We just counted differently."
+    ]
+  ]
+}

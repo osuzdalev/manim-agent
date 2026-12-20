@@ -8,7 +8,7 @@
 
 Mental model, verified on 0.22.1:
 
-- **Points.** A `VMobject`'s `points` are an (N, 3) array of cubic Bézier curves, 4 points per curve; a `Square` has 16 points. Animations iterate over `family_members_with_points()`. `Transform` first aligns point counts and submobject counts, which explains odd morphs between dissimilar shapes. Path tools include `start_new_path`, `add_line_to`, `add_cubic_bezier_curve_to`, `set_points_as_corners`, `set_points_smoothly`, `get_subcurve`, `pointwise_become_partial`, `reverse_direction`, `point_from_proportion` (proportional to arc length), and `proportion_from_point`.
+- **Points.** A `VMobject`'s `points` are an (N, 3) array of cubic Bézier curves, 4 points per curve; a `Square` has 16 points. Animations iterate over `family_members_with_points()`. `Transform` first aligns point counts and submobject counts, which explains odd morphs between dissimilar shapes. Path tools include `start_new_path`, `add_line_to`, `add_cubic_bezier_curve_to`, `set_points_as_corners`, `set_points_smoothly`, `get_subcurve`, `pointwise_become_partial`, `reverse_direction`, `point_from_proportion` (weights whole segments by their approximate lengths, then uses the local Bézier parameter), and `proportion_from_point`.
 - **Draw order.** Cairo flattens every family on screen and stable-sorts by `z_index`, so `z_index` works across groups. Use `set_z_index(v, family=True)`; a child added later keeps z = 0. Otherwise add order wins, and re-adding moves an object to the top. `add_foreground_mobjects` keeps objects above later additions. `bring_to_front` belongs to `Scene`, not `Mobject`.
 - **Group vs VGroup.** `VGroup(ImageMobject(...))` raises `TypeError`. Use `Group`.
 - **Magic accessors.** `Mobject.__getattr__` fabricates `get_*`/`set_*`. A misspelled or removed method does not raise at lookup: `ax.get_graph` (now `plot`) fails later with a confusing `TypeError`, and `sq.set_colour(RED)` only sets an attribute named `colour` (with a deprecation warning) and leaves the color unchanged.
@@ -17,7 +17,7 @@ Mental model, verified on 0.22.1:
 - `ReplacementTransform(a, b)` removes `a` and installs `b`; subsequent operations target `b`.
 - `TransformFromCopy(a, b)` is useful when a source must remain as evidence.
 - `.animate` builds a target state and interpolates. A full-turn `.animate.rotate(TAU)` can have identical endpoints; use `Rotate` when the rotation path itself matters.
-- Chain operations on one `.animate` builder. Two simultaneous animations mutating the same object can conflict.
+- CE 0.22.1 also warns when animating a parent and one of its children in the same play. Give each visible part a single owner. Chain operations on one `.animate` builder. Two simultaneous animations mutating the same object can conflict.
 - Reuse an object or a copy intentionally. Adding both a transformed object and its target can create overlapping duplicates.
 
 ## Timeline and dependencies
@@ -39,7 +39,7 @@ Animation lifecycle: `begin()` copies `starting_mobject`, suspends updaters, and
 
 An animation normally suspends the animated object's own updaters. If a derived object jumps back, animate its tracker rather than fighting its updater. Clear obsolete updaters before transforming an object into an independent role. Ensure dependency objects update before their dependents when same-frame order matters.
 
-## Render pipeline, verified at 0.22.0
+## Render pipeline, verified at 0.22.1
 
 CLI/config → scene construction and session snapshot → `Scene.render()` → `Manager` lifecycle → `setup()`, `construct()`, `tear_down()`, `post_construct()` → renderer completion and output.
 
@@ -62,4 +62,4 @@ The `Manager` coordinates the lifecycle but the renderer and scene still impleme
 
 For deeper investigation inspect the installed release's source: `scene/scene.py`, `manager.py`, `renderer/cairo_renderer.py`, `animation/animation.py`, `mobject/mobject.py`, and `scene/scene_file_writer.py`. The official deep dive includes historical details; verify lower-level claims against the actual release.
 
-Sources: [internals guide](https://docs.manim.community/en/stable/guides/deep_dive.html), [release source](https://github.com/ManimCommunity/manim/tree/v0.22.0/manim).
+Sources: [internals guide](https://docs.manim.community/en/stable/guides/deep_dive.html), [release source](https://github.com/ManimCommunity/manim/tree/v0.22.1/manim).

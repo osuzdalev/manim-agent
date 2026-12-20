@@ -1,11 +1,13 @@
-#!/usr/bin/env python3
 """Report the selected Python environment; no installs or scene execution."""
+
 import importlib
 import importlib.metadata
 import json
 import platform
 import shutil
 import sys
+import tomllib
+from pathlib import Path
 
 
 def diagnose():
@@ -20,8 +22,23 @@ def diagnose():
         try:
             importlib.import_module(name)
             imports[name] = "ok"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - report native loader and package initialization failures
             imports[name] = f"{type(exc).__name__}: {exc}"
+    project = Path.cwd() / "pyproject.toml"
+    pins = []
+    if project.is_file():
+        with project.open("rb") as f:
+            deps = tomllib.load(f).get("project", {}).get("dependencies", [])
+        pins = [s for s in deps if s.startswith("manim==")]
+    warnings = []
+    if pins and f"manim=={packages['manim']}" not in pins:
+        warnings.append("CE version differs from the project pin. Select the project's environment.")
+    if not (shutil.which("latex") and shutil.which("dvisvgm")):
+        warnings.append("The full example films use latex and dvisvgm. The graph starter uses Pango.")
+    if packages["av"] in {"18.1.0", "19.0.1"}:
+        warnings.append(
+            "This PyAV build was withdrawn. Update the project's PyAV lock before decoding audio."
+        )
     report = {
         "python": sys.version.split()[0],
         "executable": sys.executable,
@@ -32,7 +49,8 @@ def diagnose():
             name: shutil.which(name)
             for name in ("uv", "uvx", "latex", "dvisvgm", "xelatex", "ffmpeg", "ffprobe", "manimgx")
         },
-        "large_scene_engine": "ManimGX runs from its own Python 3.13+ tool env (uvx --python 3.13 --from manimgx manimgx); see references/manimgx.md.",
+        "project_pins": pins,
+        "warnings": warnings,
         "note": "Imports do not verify TeX packages, font availability, graphics contexts, or a complete render.",
     }
     return report

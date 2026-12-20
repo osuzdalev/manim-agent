@@ -1,10 +1,10 @@
 # Reference gallery: the ManimGX README films
 
-Nine short films from the [ManimGX examples](https://github.com/academa-labs/manimgx/tree/main/examples), each one numpy-only Python file of 100–470 lines. They are the cleanest public Manim-API code this skill has found: correct mathematics, one idea per film, every number on screen computed while the film plays. Copies are in [assets/examples/gallery](../assets/examples/gallery) (MIT, © 2026 Academa, Inc.; see its `NOTICE.md`), taken from commit `1fb4dd7`. Six render on both engines: CE by default, ManimGX with `MANIM_ENGINE=gx`. Three need ManimGX. Each file's header lists any change from upstream.
+Nine short films from the [ManimGX examples](https://github.com/academa-labs/manimgx/tree/main/examples), each one numpy-only Python file of 100–470 lines. These are supplemental code examples. For the primary teaching reference see [3Blue1Brown](3blue1brown.md). Copies are in [assets/examples/gallery](../assets/examples/gallery) (MIT, © 2026 Academa, Inc.; see its `NOTICE.md`), taken from commit `1fb4dd7`. Six render on both engines: CE by default, ManimGX with `MANIM_ENGINE=gx`. Three need ManimGX. Each file's header lists any change from upstream.
 
-Read the film closest to the task before writing a scene from scratch. Copy structure and idioms, not the film.
+Choose the closest example for the implementation pattern you need.
 
-Tested on CE 0.22.1 and ManimGX 0.1.1 (2026-11-03). Each film was rendered on both engines at 854×480, 15 fps, and compared frame by frame:
+Tested on CE 0.22.1 and ManimGX 0.1.1 (2026-11-03). Six compatible films were tested on both engines at 854×480 and 15 fps. Three used GX only.
 
 | Film | CE | Port needed for CE | Render 480p15, GX / CE |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Render: `manim render -qm assets/examples/gallery/linear_maps.py LinearMaps` (CE
 ## Techniques, by film
 
 **Quadratic formula: named equation terms** (`quadratic_formula.py`)
-- Each equation is a list of `(key, tex)` pairs. A small `MathTex` subclass wraps every term in `{{ }}` and maps `key → part`, so colour and correspondence follow the key, not glyph indices.
+- Each equation is a list of `(key, tex)` pairs. A small `MathTex` subclass passes separate arguments and maps `key → part`, so colour and correspondence follow the key, not glyph indices.
 - `step(before, after, come_from=…)` handles each key in one of four ways: a shared key is `ReplacementTransform`ed, a key that comes out of the picture is `FadeTransform(shape.copy(), part)`, a new key fades in with a small shift, and a removed key fades out.
 - `TransformFromCopy(term, rectangle)` turns algebra into area. A dashed outline is `Create`d before the corner piece fills in.
 

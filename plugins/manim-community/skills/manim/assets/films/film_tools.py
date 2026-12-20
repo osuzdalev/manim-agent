@@ -1,0 +1,197 @@
+"""Small CE helpers for explanatory films. No external fonts or media required."""
+
+import json
+import tempfile
+import wave
+from itertools import pairwise
+from pathlib import Path
+
+import manim as m
+import numpy as np
+
+
+def title(words, y=3.23, size=47):
+    """Use a book face for the question, leaving the diagram most of the frame."""
+    return fit(m.Text(words, font="serif", font_size=size), 12.9).set_y(y)
+
+
+def label(words, size=27, color=m.WHITE):
+    return m.Text(words, font="sans-serif", font_size=size, color=color)
+
+
+def fit(obj, width):
+    if obj.width > width:
+        obj.scale_to_fit_width(width)
+    return obj
+
+
+def light(point, color=m.YELLOW, radius=0.075):
+    """A stable, bright core with a soft falloff. Keep the centre on the model."""
+    rings = m.VGroup(
+        *[
+            m.Dot(point, radius=radius * k, color=color, fill_opacity=opacity)
+            for k, opacity in [(5.5, 0.035), (3.9, 0.055), (2.6, 0.115), (1.7, 0.22), (1, 1)]
+        ]
+    )
+    rings.add(m.Dot(point, radius=radius * 0.48, color=m.WHITE))
+    return rings
+
+
+def segments(obj, starts, ends):
+    """Batch independent 3D segments as disjoint cubic subpaths in a Cairo VMobject."""
+    starts, ends = np.asarray(starts, float), np.asarray(ends, float)
+    if starts.shape != ends.shape or starts.ndim != 2 or starts.shape[1] != 3:
+        raise ValueError("Expected two arrays of shape (n, 3)")
+    delta = (ends - starts) / 3
+    return obj.set_points(np.stack([starts, starts + delta, ends - delta, ends], axis=1).reshape(-1, 3))
+
+
+def ramp(value, lo=0.0, hi=1.0):
+    """Quintic ease with an explicit interval, scalar or vector."""
+    u = np.clip((value - lo) / (hi - lo), 0.0, 1.0)
+    return u**3 * (10.0 + u * (-15.0 + u * 6.0))
+
+
+def captions(scene, lines):
+    """Author optional SRT descriptions on the same clock as the animation."""
+    end = 0
+    for start, stop, words in lines:
+        if start < end or stop <= start:
+            raise ValueError("Caption times must be increasing and disjoint")
+        scene.add_subcaption(words, duration=stop - start, offset=start)
+        end = stop
+
+
+class Score:
+    """An original stereo cue sheet, synthesized in memory at 48 kHz.
+
+    Call play() before the first animation. CE can skip add_sound immediately
+    after a cached play. FILM_AUDIO=0 mutes the film. FILM_AUDIO=score omits voice.
+    """
+
+    rate = 48_000
+
+    def __init__(self, duration):
+        self.samples = np.zeros((round(self.rate * duration), 2), np.float32)
+
+    def mix(self, start, mono, pan=0.0):
+        i = round(start * self.rate)
+        if i < 0 or i >= len(self.samples) or abs(pan) > 1:
+            raise ValueError("Check cue position and pan")
+        n = min(len(mono), len(self.samples) - i)
+        gains = np.sqrt([1 - pan, 1 + pan])
+        self.samples[i : i + n] += mono[:n, None] * gains
+
+    def harmony(self, start, notes, *, duration=2.8, level=0.084, pan=0.0, spread=0.12):
+        """One soft electric-piano sonority for one event. No backing rhythm.
+
+        notes contains simultaneous MIDI pitches. Energy normalization keeps a
+        denser chord from crowding the voice. Partial amplitudes decay faster
+        than the fundamental. No external instruments, samples or clicks.
+        """
+        if len(notes) == 0 or duration <= 0 or not 0 < level <= 1:
+            raise ValueError("Check pitches, level and duration")
+        t = np.arange(round(self.rate * duration)) / self.rate
+        env = ramp(t, 0, 0.029) * ramp(duration - t, 0, min(0.52, duration / 2))
+        env *= np.exp(-2.7 * t / duration)
+        for i, midi in enumerate(notes):
+            f = 440 * 2 ** ((midi - 69) / 12)
+            phase = np.pi * 2 * f * t
+            # Warm fundamental with a soft tine that recedes into the note.
+            tone = np.sin(phase + 0.38 * np.exp(-3.9 * t) * np.sin(phase * 2))
+            tone += 0.13 * np.exp(-1.9 * t) * np.sin(phase * 2.001)
+            tone += 0.053 * np.exp(-5.1 * t) * np.sin(phase * 5.012)
+            mono = level * env * tone / np.sqrt(len(notes))
+            offset = 0 if len(notes) == 1 else 2 * i / (len(notes) - 1) - 1
+            place = np.clip(pan + spread * offset, -1, 1)
+            self.mix(start, mono, place)
+            # Quiet early room reflections. They never serve as a beat.
+            for delay, gain in ((0.039, 0.092), (0.057, 0.062), (0.088, 0.038)):
+                if start + delay < len(self.samples) / self.rate:
+                    self.mix(start + delay, gain * mono, -place)
+
+    def growing_chord(self, times, pitches, *, level=0.12, release=3.0, spread=0.4):
+        """Add one pitch per visual event. Gently retire the previous voicing.
+
+        Keeping each cue in its own buffer avoids cancellation when a shared
+        pitch returns partway through a previous note's decay. Other sounds
+        on the master track stay untouched.
+        """
+        if len(times) == 0 or len(times) != len(pitches):
+            raise ValueError("Provide one pitch for each onset")
+        if any(not np.isfinite(t) for t in times) or any(b <= a for a, b in pairwise(times)):
+            raise ValueError("Cue times must increase")
+        for i, t in enumerate(times):
+            duration = release if i == len(times) - 1 else 2.4
+            chunk = Score(duration)
+            chunk.harmony(0, pitches[: i + 1], level=level, duration=duration, spread=spread)
+            if i + 1 < len(times):
+                gap = times[i + 1] - t
+                x = np.arange(len(chunk.samples)) / self.rate
+                chunk.samples *= ramp(gap - x, 0, min(0.23, gap / 3))[:, None]
+            start = round(t * self.rate)
+            if start < 0 or start >= len(self.samples):
+                raise ValueError("A chord starts outside the film")
+            n = min(len(chunk.samples), len(self.samples) - start)
+            self.samples[start : start + n] += chunk.samples[:n]
+
+    def play(self, scene, *, under_voice=0.30):
+        import os
+
+        folder = Path(__file__).resolve().parent
+        name = type(scene).__name__
+        script = folder / f"{name}.json"
+        if script.is_file():
+            cues = json.loads(script.read_text(encoding="utf-8"))
+            if round(cues["duration"] * self.rate) != len(self.samples):
+                raise ValueError(f"{name} has a different script and score length")
+            captions(scene, cues["lines"])
+
+        if os.environ.get("FILM_AUDIO") == "0" or m.config.dry_run:
+            return
+        audio = self.samples.copy()
+        recording = folder / "voice" / f"{name}.wav"
+        if recording.is_file() and os.environ.get("FILM_AUDIO") != "score":
+            with wave.open(str(recording), "rb") as src:
+                if (src.getnchannels(), src.getsampwidth()) != (1, 2):
+                    raise ValueError("Supply a mono, 16-bit PCM narration WAV")
+                duration = src.getnframes() / src.getframerate()
+                if duration > len(audio) / self.rate + 0.001:
+                    raise ValueError("The narration would be cut off. Retime the film.")
+                factor = self.rate / src.getframerate()
+                voice = np.frombuffer(src.readframes(src.getnframes()), dtype="<i2") / 32768
+            if len(voice) == 0 or not np.any(voice):
+                raise ValueError("Empty narration file")
+            # Leave headroom for both sources. A full mix can be rendered with
+            # nothing installed beyond CE and the supplied PCM recording.
+            audio *= under_voice
+            t = np.arange(min(round(len(voice) * factor), len(audio))) / factor
+            audio[: len(t)] += np.interp(t, np.arange(len(voice)), voice)[:, None]
+        fade = min(round(0.35 * self.rate), len(audio))
+        audio[-fade:] *= np.linspace(1, 0, fade)[:, None]
+        peak = np.max(np.abs(audio))
+        if not np.isfinite(peak) or peak == 0:
+            raise ValueError("Empty or invalid score")
+        audio *= min(1.0, 0.8 / peak)
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "score.wav"
+            with wave.open(str(path), "wb") as file:
+                file.setparams((2, 2, self.rate, 0, "NONE", "not compressed"))
+                file.writeframes(np.rint(audio * 32767).astype("<i2").tobytes())
+            scene.add_sound(str(path))
+
+
+def until(scene, end, *animations):
+    """Land on an absolute cue, rounded to the closest output frame.
+
+    End times can come from the narration or an event model. Do not silently
+    skip a late cue. Avoid accumulating a floating-point extra frame on Cairo.
+    """
+    fps = float(m.config.frame_rate)
+    frames = round((end - scene.time) * fps)
+    if frames < 1:
+        raise ValueError(f"No time for the cue ending at {end:.3f}s (now {scene.time:.3f}s)")
+    if animations:
+        scene.play(*animations, run_time=(frames - 1e-7) / fps)
+    else:
+        scene.pause((frames + 1e-7) / fps)

@@ -1,4 +1,4 @@
 interface:
   display_name: "Manim Community"
-  short_description: "Create and review mathematical animations"
-  default_prompt: "Use $manim to explain a mathematical idea with a clear, rendered animation."
+  short_description: "Mathematics in motion"
+  default_prompt: "Use $manim to build an original visual explanation from a concrete question. Render the scene and review its timing, picture and sound."

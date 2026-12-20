@@ -1,59 +1,61 @@
 ---
 name: manim
-description: Create, edit, render, and visually review mathematical animations with Manim Community Edition. Use for Manim scenes, mathematical explainer videos, animated derivations, graphs, geometry, and 3D visualizations. For existing and new Manim CE projects, using the `manim` Python package and CLI; very large scenes render on ManimGX, a faster engine with the CE API.
+description: Create, improve, render and review mathematical or scientific explainer videos with Manim Community Edition. Use for 3Blue1Brown-inspired visual explanations, Summer of Math Exposition (SoME) storytelling, geometry, derivations, graphs, algorithms, probability, simulations, 3D, narration timing and sound that follows the mathematics. Includes editable CE projects, original short films, and video and audio diagnostics.
 ---
 
 # Manim Community
 
-Turn a mathematical idea into a clear animation and editable, reproducible Python source. Target Manim CE's public API. This package was verified against **0.22.0** and its examples were rendered on **0.22.1**; check the installed version before using version-sensitive features.
+Deliver an understandable argument, a playable film and editable source. **Use Manim Community Edition by default, including for large scenes.** The verified baseline is CE 0.22.1, Python 3.12 and Cairo. Work in the user’s language. For a small edit, make the relevant checks without forcing a full production workflow.
+
+## Teach through the picture
+
+Use 3Blue1Brown as the primary teaching and visual reference. Start with [how to build an explanation](references/storytelling.md) for a new explainer. For the specific reasons behind the SoME selections, see [Sanderson’s judging commentary](references/judging.md). For individual techniques, consult the [3Blue1Brown viewing guide](references/3blue1brown.md) first, then [18 selections from six SoME editions](references/some.md). Study methods and create original scripts, imagery and sound.
+
+1. State who is watching, what they already know and the question they will be able to answer. Start with an actual situation, surprising visual, useful task or guess they can test. Make it clear early why the answer matters.
+2. Name the object to follow, what changes and what stays fixed. Show one instance at a readable scale. Let a difficulty in that example motivate the next move. Vary one thing, include a telling edge case or objection where useful, then generalize.
+3. Preserve the same object through a change in representation. Put measurements directly on the diagram. Carry a shape, color or label into the corresponding equation. Let the viewer see the relationship before a caption resolves it. Use camera moves only to expose a needed comparison.
+4. Give the important inference time. Close by returning to the opening question with the evidence still visible. Distinguish demonstrations, approximations and proofs. Check the mathematics independently from whether the scene looks plausible.
+
+For a longer lesson, sketch a short timed sequence. For each shot, identify the viewer’s task, the visible reference, the spoken thought and any sound cue. Proceed with implementation unless a material choice requires clarification.
+
+## Voice and sound
+
+- Use [narration and timing](references/narration.md) for script work. Point to a specific object, invite a prediction, voice the plausible objection and reason through it. Vary sentence length. Hold the picture steady while a thought develops. Leave longer pauses for an actual comparison, calculation, prediction or listening task. [Transcript evidence](references/transcript-study.md) informs these choices. Fit the edit to the recording. Never impose a fixed speech rate on a new speaker or silent text.
+- Follow [sound design](references/sound.md). Favor silence and soft effects tied to mathematical events. A quiet opening is fine. **No percussion, background beat, rhythmic loop or driving accompaniment.** Under technical reasoning, lower music or take it out. If a sequence grows, consider a gentle electric-piano chord that gains one note at each meaningful addition without getting louder. Make space in the narration so the change can be heard. The primary effects reference is [Secrets of the Fibonacci Tiles at 2:21](https://www.youtube.com/watch?v=Ct7oltmdJrM&t=141s). The original CE demonstration is [PathsToTheMiddle](assets/films/paths.py).
+- Respect explicit requests for silence, a different style or a particular recording. The examples generate original sound locally and accept a timed WAV. No service is required. Do not silently use a paid voice service or record a microphone. Give audible phenomena a clean listening window.
 
 ## Establish the project
 
-- Inspect the scene imports, `pyproject.toml`, lockfile, `manim.cfg`, and existing visual conventions. Use the `manim` package and `from manim import ...`. This plugin targets the CE API; if imports use `manimlib`, identify that as a different library and do not mix its APIs into CE code.
-- **Very large scenes use ManimGX.** Switch when render time is the bottleneck: thousands of mobjects or subpaths, large geometry rebuilt every frame, high-resolution surfaces, simulations, or long 1080p60 renders. ManimGX is a Rust/GPU engine with the CE API. Keep small scenes on CE. If the project already imports `manimgx`, follow [manimgx.md](references/manimgx.md) for its CLI and differences.
-- Use the project's interpreter (`uv run python -m manim` or its virtual environment), not whichever `manim` happens to be on PATH. Run `--version` and consult that version's CLI help.
-- For installation, upgrades, or broken native dependencies, read [environment.md](references/environment.md). Respect existing pins unless an upgrade is requested. For a new project, start from [assets/starter](assets/starter), which pins the verified release. Recheck official releases when asked for latest.
-- A scene is executable Python. Inspect unfamiliar scene code and imports before running it, just as with another program.
+- Inspect imports, config, lockfile, dependencies and local conventions. Use the project’s interpreter, e.g. `uv run python -m manim --version`. Inspect unfamiliar Python before executing it. Use `manim` and CE public APIs. The original author’s `manimlib` is a different library. See [porting](references/porting.md).
+- For a new project, use [scripts/studio.py](scripts/studio.py) from this skill with Python 3.11+. Run `python3 /absolute/path/to/skill/scripts/studio.py new my-film --example paths` in a writable parent, then work inside `my-film`. Choose `starter` for small examples, `paths`, `mirror`, `sunflower`, `beats`, `tower` for a single film or `all` for the whole set. Copy only what helps. Never write into the plugin cache.
+- Run `uv sync` and `uv run python tools/doctor.py`. Use `uv sync --extra typst` for the optional Typst starter. For installation, upgrades or native problems, read [environment](references/environment.md). Preserve unrelated pins. Verify current upstream releases when asked to upgrade.
+- Use black, white, and built-in CE color families by default. Keep guides dim, the current object bright, and each color’s meaning stable across equations and geometry. Reinforce color with shape, line style, a symbol or a position. Prefer restrained serif questions, clean labels and properly typeset math. Give the diagram most of the frame. Avoid permanent headers, panels and decorative movement when they compete with the explanation.
 
-## Community visual style
+## Implement with the closest example
 
-Always use the Manim Community palette: `BLACK` background, `WHITE` neutral geometry, axes, outlines, labels, and prose. Use built-in `BLUE`, `RED`, `GREEN`, `YELLOW`, and their standard variants for meaningful distinctions and emphasis. Keep a quantity's color consistent across its geometry and equations. Do not introduce custom hex palettes, tinted backgrounds, off-white text, or decorative brand themes. Set `background_color = #000000` in the project config so inherited user settings do not change the intended background. The project's official logo colors are logo artwork, not an animation palette.
-
-## Explain through motion
-
-For a small animation, give a short plan and implement it. For a longer explainer, first define the audience, mathematical claim, and a few visual beats with estimated timings. Ask only for choices that substantially change the result. Do not require an approval round or a planning document for every scene.
-
-Use [storytelling.md](references/storytelling.md) when developing an explanation. Verify the mathematics, units, domain, and limiting cases separately from whether the picture looks plausible. Keep meaningful objects and color roles consistent between beats. Animate the relationship being explained, not just the arrival of text.
-
-## Implement
-
-Read only the relevant reference:
-
-| Work | Reference |
+| Task | Start here |
 | --- | --- |
-| Scene lifecycle, transforms, updaters, renderer debugging | [core.md](references/core.md) |
-| Equations, LaTeX, Typst, fonts, mathematical graphing | [math-and-text.md](references/math-and-text.md) |
-| Moving cameras, 3D, performance, narration, sections | [advanced.md](references/advanced.md) |
-| Larger CE simulations and attention diagrams | [complex-examples.md](references/complex-examples.md) |
-| CLI, formats, transparency, caching, visual review | [render-and-review.md](references/render-and-review.md) |
-| Parameter-driven motion, rolling/loci, sweeps, limits, loop zooms, verified pitfalls | [techniques.md](references/techniques.md) |
-| Shot language, camera moves, easing, holds, 3D comfort | [cinematography.md](references/cinematography.md) |
-| Old ManimGL or pre-0.15 code found online | [porting.md](references/porting.md) |
-| Multi-scene videos: model/view split, semantic colour, timelines, iteration | [production.md](references/production.md) |
-| Reference-quality films (quadratic formula, Fourier π, linear and complex maps, derivative, Lorenz, 3D): house style and techniques | [gallery.md](references/gallery.md) |
-| Very large scenes on ManimGX: when to switch, engine-neutral files, tested differences | [manimgx.md](references/manimgx.md) |
-| Version changes and authoritative entry points | [sources.md](references/sources.md) |
+| Discrete choices, path counting, grouped sound cues | [paths.py](assets/films/paths.py) |
+| Reflection, a conserved length, a wave of rays | [mirror.py](assets/films/mirror.py) |
+| Pattern formation, a scale change and two counting rules | [sunflower.py](assets/films/sunflower.py) |
+| A signal, rotating vectors and timed audio | [beats.py](assets/films/beats.py) |
+| 3D construction, plan view and a proof | [tower.py](assets/films/tower.py) |
+| Shared timing, vector batches, piano cues and optional voice | [film_tools.py](assets/films/film_tools.py) |
+| Graph, equation transform, surface, camera or Typst starter | [starter](assets/starter) |
+| Core lifecycle, transforms, updaters and debugging | [core](references/core.md) |
+| Equations, LaTeX, Typst, fonts and mathematical graphing | [math and text](references/math-and-text.md) |
+| Camera moves, easing and 3D composition | [cinematography](references/cinematography.md) and [advanced CE](references/advanced.md) |
+| Rolling, loci, sweeps, limits and loop zooms | [techniques](references/techniques.md) |
+| Lorenz, attention and multi-scene projects | [complex examples](references/complex-examples.md) and [production](references/production.md) |
+| Supplemental third-party scenes, six CE-compatible | [gallery](references/gallery.md) |
+| Existing or explicitly requested ManimGX workflows only | [optional engine](references/manimgx.md) |
+| Upstream behavior and maintenance | [sources](references/sources.md) |
 
-Prefer `Scene`, `MovingCameraScene`, or `ThreeDScene` with ordinary `construct()` implementations. Keep rendering settings outside scene logic where practical. Derive geometry from data and coordinate transforms rather than pixels. Use semantic equation parts and parameter-driven geometry; avoid brittle glyph indices or expensive per-frame typesetting.
+Use ordinary `Scene`, `MovingCameraScene` or `ThreeDScene` classes. Separate the numerical model, the visible objects and their timing. Bind linked views to the same parameter. Use data coordinates, meaningful equation parts and precomputed geometry. Avoid per-frame typesetting. Test limits, units, invariants, domains and representative intermediate states.
 
-The starter contains independently renderable examples: `SecantToTangent`, `EquationTransform`, `SurfaceDemo`, `CameraDemo`, and an optional `TypstFormula`. Adapt only what the task needs; do not put every example in a new deliverable. [assets/examples](assets/examples) holds tested reference scenes for the techniques and camera references: `LineIntegralCurtain`, `RollingCycloid`, `TimesTableSweep`, `SierpinskiLoopZoom`, `PushInReveal`, `EasedOrbit`. `large_scenes.py` (`BigSurface`, `ManyDots`, `DenseChords`) shows the engine-neutral CE/ManimGX file used for the large-scene benchmarks. [assets/examples/gallery](assets/examples/gallery) holds nine MIT-licensed films from the ManimGX README. They are the best-crafted Manim-API code available, and six of them render on CE. Read them for patterns; copy only what fits.
+## Render, review, refine
 
-## Render, inspect, improve
-
-1. Render the exact scene at low quality with Cairo unless the project requires OpenGL. Specify the scene class; do not render every class by accident.
-2. Confirm the actual artifact path from output and filesystem. A successful process alone does not establish a correct animation.
-3. Run `scripts/inspect_video.py` with the same Python environment to decode the video and produce timestamped frames, a contact sheet, and JSON metadata. Read the help first. Inspect the images with an available image-viewing tool. Sample the key mathematical and transition moments explicitly when uniform samples miss them.
-4. Fix clipping, overlaps, missing glyphs, broken correspondence, misleading scales, frozen updaters, and unreadable pacing. Use playback when available to judge motion and audio. Still frames do not verify timing or sound; state that limitation if playback is unavailable.
-5. Render the requested final quality and inspect it again. Default to a readable 1080p/30fps MP4 for delivery if the user has not specified another target; preview with `-ql`. Do not automatically choose 4K/60fps.
-
-Deliver the playable video or local file link, source, exact render command, and dependency/version information. Keep the final answer focused on the animation and any material unresolved issue. If rendering is blocked, provide the source and precise blocker; never call unrendered code a finished video.
+1. Render the exact selected class. In the generated example, run `uv run python tools/studio.py render paths.py PathsToTheMiddle`. This creates a fresh preview, contact sheet, review JSON and command record. In existing projects use the native CE commands in [render and review](references/render-and-review.md).
+2. Inspect the actual frames with an image viewer. Check the opening, transitions, key inference, extreme values and conclusion. Review at both full size and small playback size. Use [inspect_video.py](scripts/inspect_video.py) with `--times` for moments a sample misses. Review flags in context. A deliberate hold can be exactly right.
+3. Listen to the rendered audio around speech, quiet gaps, significant events and the ending. Check motion and synchronization with playback when available. Run a muted check for visual continuity. Be clear about the limits of sampling. Fix failures and rerender.
+4. Add `--final` for a 1920 × 1080, 30 fps H.264 MP4 unless the user specifies another format. Inspect the final export again. Deliver the playable artifact, editable source, environment and reproduction instructions. State material assumptions, unverified aspects and any unresolved issues.

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "manim-community",
-  "version": "0.1.9",
-  "description": "Create, render, and visually review mathematical animations with Manim Community Edition.",
+  "version": "0.2.0",
+  "description": "Create, render and review original mathematical explanations with Manim Community Edition, from the first visual question to the final sound mix.",
   "author": {
     "name": "Manim Community plugin contributors"
   },
@@ -11,14 +11,16 @@
     "manim",
     "mathematics",
     "animation",
-    "education"
+    "education",
+    "visualization",
+    "narration"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Manim Community",
         "shortDescription": "Mathematics in motion",
-        "longDescription": "Create, render, and review mathematical animations with Manim Community Edition. Includes current API guidance, reproducible examples, environment diagnostics, and video frame inspection. Local candidate integration for upstream adoption.",
+        "longDescription": "Turn a question into an original Manim Community film. Build the explanation around a visual experiment, time narration and quiet sound cues, render editable Python scenes, and inspect motion and audio. Includes five complete films and a timestamped study of 3Blue1Brown and six Summer of Math Exposition editions.",
         "developerName": "Local plugin contributors",
         "category": "Developer Tools",
         "capabilities": [
@@ -26,9 +28,9 @@
           "Write"
         ],
         "defaultPrompt": [
-          "Explain a mathematical idea with a clear Manim animation.",
-          "Improve and render my existing Manim scene.",
-          "Set up or update my Manim Community environment."
+          "Show me why the middle of a random walk is more likely, with a chord that grows at each row.",
+          "Build a 3Blue1Brown-inspired lesson from a simple example, then render and review it.",
+          "Improve my Manim scene’s reasoning, pacing, camera work and sound."
         ],
         "logo": "./assets/logo-light.svg",
         "logoDark": "./assets/logo-dark.svg",

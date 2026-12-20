@@ -45,6 +45,6 @@ Current Typst support is optional. A basic expression is `MathTypst(r"sum_(k=1)^
 
 ## Layout
 
-Reserve space for a title, primary diagram, and explanation. Derive spacing from object bounds with `next_to`, `align_to`, and `arrange`. Use `scale_to_fit_width` only if it preserves legibility. Respect the actual configured frame; portrait output needs a different composition, not just a cropped landscape render. Inspect intermediate states, since a valid final layout can hide overlap during transforms.
+Lay out the main diagram first. Reserve only the space needed for a question, labels or a later comparison. Derive spacing from object bounds with `next_to`, `align_to`, and `arrange`. Use `scale_to_fit_width` only if it preserves legibility. Respect the actual configured frame; portrait output needs a different composition, not just a cropped landscape render. Inspect intermediate states, since a valid final layout can hide overlap during transforms.
 
 Sources: [text guide](https://docs.manim.community/en/stable/guides/using_text.html), [coordinate systems](https://docs.manim.community/en/stable/reference/manim.mobject.graphing.coordinate_systems.Axes.html), [matching transforms](https://docs.manim.community/en/stable/reference/manim.animation.transform_matching_parts.TransformMatchingTex.html).
