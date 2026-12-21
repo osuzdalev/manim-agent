@@ -1,6 +1,6 @@
 {
   "name": "manim-community",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Create, render and review original mathematical explanations with Manim Community Edition, from the first visual question to the final sound mix.",
   "author": {
     "name": "Manim Community plugin contributors"

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "manim-community",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Create, render and review original mathematical explanations with Manim Community Edition, from the first visual question to the final sound mix.",
   "author": {
     "name": "Manim Community plugin contributors"
@@ -20,7 +20,7 @@
       "interface": {
         "displayName": "Manim Community",
         "shortDescription": "Mathematics in motion",
-        "longDescription": "Turn a question into an original Manim Community film. Build the explanation around a visual experiment, time narration and quiet sound cues, render editable Python scenes, and inspect motion and audio. Includes five complete films and a timestamped study of 3Blue1Brown and six Summer of Math Exposition editions.",
+        "longDescription": "Turn a question into an original Manim Community film. Build the explanation around a visual experiment, time deep bass narration and quiet sound cues, render editable Python scenes, and inspect motion and audio. Includes five complete films and a timestamped study of 3Blue1Brown and six Summer of Math Exposition editions.",
         "developerName": "Local plugin contributors",
         "category": "Developer Tools",
         "capabilities": [

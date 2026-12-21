@@ -1,4 +1,4 @@
-# Manim Community · 0.2.1
+# Manim Community · 0.2.2
 
 A local plugin for turning mathematical and scientific ideas into editable films with [Manim Community Edition](https://www.manim.community/). Use **$manim** with a subject, audience and desired result. The skill puts a question and a visual experiment first, then writes, renders and checks the explanation. It includes a [3Blue1Brown viewing guide](skills/manim/references/3blue1brown.md), [transcript analysis](skills/manim/references/transcript-study.md), [SoME judging commentary](skills/manim/references/judging.md) and [18 additional film studies](skills/manim/references/some.md).
 
@@ -20,7 +20,7 @@ This independent local project has no affiliation with the creators or maintaine
 | [sunflower](skills/manim/assets/films/sunflower.py) | SunflowerTurns | A direction nearly repeats after 21 steps. A second count reveals the opposite spiral. |
 | [beats](skills/manim/assets/films/beats.py) | HearingBeats | The actual tones and the moving arrows share a mathematical clock. There is no backing track. |
 
-The five films work with their own instrumental cues or a timed local recording. For an optional stock English guide track, run `uv run python tools/narrate.py PathsToTheMiddle.json --speed 1.055` before rendering. The separate [offline voice runtime](skills/manim/references/sound.md) is set up on this Mac. The reader writes a WAV and line timings and protects existing takes. Read [writing and timing](skills/manim/references/narration.md) and [sound design](skills/manim/references/sound.md). Music stays very quiet, with no percussion or recurring accompaniment. A change in the sound should explain a change in the picture.
+The five films work with their own instrumental cues or a timed local recording. For the deep British bass narrator, run `uv run python tools/narrate.py PathsToTheMiddle.json` before rendering. The voice is synthesized locally, with no samples from reference films. Add `--voice af_heart` to choose the previous narrator. The separate [offline voice runtime](skills/manim/references/sound.md) is set up on this Mac. The reader writes a WAV and line timings and protects existing takes. Read [writing and timing](skills/manim/references/narration.md) and [sound design](skills/manim/references/sound.md). Music stays very quiet, with no percussion or recurring accompaniment. A change in the sound should explain a change in the picture.
 
 ## Project commands
 

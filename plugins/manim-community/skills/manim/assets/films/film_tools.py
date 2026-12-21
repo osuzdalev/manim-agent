@@ -149,9 +149,17 @@ class Score:
 
         if os.environ.get("FILM_AUDIO") == "0" or m.config.dry_run:
             return
-        audio = self.samples.copy()
         recording = folder / "voice" / f"{name}.wav"
-        if recording.is_file() and os.environ.get("FILM_AUDIO") != "score":
+        voiced = recording.is_file() and os.environ.get("FILM_AUDIO") != "score"
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "score.wav"
+            self.write_wav(path, recording if voiced else None, under_voice=under_voice)
+            scene.add_sound(str(path))
+
+    def write_wav(self, path, recording=None, *, under_voice=0.30):
+        """Render the same audio independently when only a voice take has changed."""
+        audio = self.samples.copy()
+        if recording is not None:
             with wave.open(str(recording), "rb") as src:
                 if (src.getnchannels(), src.getsampwidth()) != (1, 2):
                     raise ValueError("Supply a mono, 16-bit PCM narration WAV")
@@ -173,12 +181,9 @@ class Score:
         if not np.isfinite(peak) or peak == 0:
             raise ValueError("Empty or invalid score")
         audio *= min(1.0, 0.8 / peak)
-        with tempfile.TemporaryDirectory() as root:
-            path = Path(root) / "score.wav"
-            with wave.open(str(path), "wb") as file:
-                file.setparams((2, 2, self.rate, 0, "NONE", "not compressed"))
-                file.writeframes(np.rint(audio * 32767).astype("<i2").tobytes())
-            scene.add_sound(str(path))
+        with Path(path).open("xb") as raw, wave.open(raw, "wb") as file:
+            file.setparams((2, 2, self.rate, 0, "NONE", "not compressed"))
+            file.writeframes(np.rint(audio * 32767).astype("<i2").tobytes())
 
 
 def until(scene, end, *animations):

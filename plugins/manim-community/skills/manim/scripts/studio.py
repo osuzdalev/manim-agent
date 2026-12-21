@@ -71,8 +71,8 @@ def project(dest, example="starter"):
             "Bracketed lines describe sounds. Each film synthesizes its own original sound cues. "
             "Add your synchronized mono 16-bit PCM recording at `voice/<SceneClass>.wav`, "
             "including any leading silence. The recording must fit the timeline. "
-            "For an optional local English guide voice, run `uv run python tools/narrate.py <SceneClass>.json` "
-            "before rendering. This needs the separate Kokoro ONNX runtime. It never replaces an existing take. "
+            "For the optional deep British bass narrator, run `uv run python tools/narrate.py <SceneClass>.json` "
+            "before rendering. Use `--voice af_heart` for the earlier voice. Narration uses a separate Kokoro ONNX runtime and never replaces an existing take. "
             "Set FILM_AUDIO=score for the sound cues alone or FILM_AUDIO=0 for silence. "
             "A sidecar SRT is exported separately. Keep the scene clock and script in sync when editing.\n"
         )
