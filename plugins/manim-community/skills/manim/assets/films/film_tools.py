@@ -161,20 +161,29 @@ class Score:
         audio = self.samples.copy()
         if recording is not None:
             with wave.open(str(recording), "rb") as src:
-                if (src.getnchannels(), src.getsampwidth()) != (1, 2):
-                    raise ValueError("Supply a mono, 16-bit PCM narration WAV")
+                channels = src.getnchannels()
+                if channels not in (1, 2) or src.getsampwidth() != 2:
+                    raise ValueError(
+                        "Supply a mono or stereo 16-bit PCM WAV. Use --timed for a monster voice."
+                    )
                 duration = src.getnframes() / src.getframerate()
                 if duration > len(audio) / self.rate + 0.001:
                     raise ValueError("The narration would be cut off. Retime the film.")
                 factor = self.rate / src.getframerate()
-                voice = np.frombuffer(src.readframes(src.getnframes()), dtype="<i2") / 32768
+                pcm = src.readframes(src.getnframes())
+                voice = np.frombuffer(pcm, dtype="<i2").reshape(-1, channels) / 32768
             if len(voice) == 0 or not np.any(voice):
                 raise ValueError("Empty narration file")
             # Leave headroom for both sources. A full mix can be rendered with
             # nothing installed beyond CE and the supplied PCM recording.
             audio *= under_voice
             t = np.arange(min(round(len(voice) * factor), len(audio))) / factor
-            audio[: len(t)] += np.interp(t, np.arange(len(voice)), voice)[:, None]
+            grid = np.arange(len(voice))
+            if channels == 1:
+                audio[: len(t)] += np.interp(t, grid, voice[:, 0])[:, None]
+            else:
+                for column in range(2):
+                    audio[: len(t), column] += np.interp(t, grid, voice[:, column])
         fade = min(round(0.35 * self.rate), len(audio))
         audio[-fade:] *= np.linspace(1, 0, fade)[:, None]
         peak = np.max(np.abs(audio))

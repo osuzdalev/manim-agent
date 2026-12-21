@@ -43,7 +43,7 @@ def project(dest, example="starter"):
         keys = list(FILMS) if example == "all" else [example]
         for name in ["film_tools.py"] + [n for k in keys for n in (k + ".py", FILMS[k] + ".json")]:
             sources[films / name] = name
-    for name in ("studio.py", "inspect_video.py", "doctor.py", "narrate.py"):
+    for name in ("studio.py", "inspect_video.py", "doctor.py", "narrate.py", "monster.py", "monster_dsp.py"):
         sources[HERE / name] = f"tools/{name}"
     for source in sources:
         if not source.is_file() or source.is_symlink():
@@ -73,6 +73,9 @@ def project(dest, example="starter"):
             "including any leading silence. The recording must fit the timeline. "
             "For the optional deep British bass narrator, run `uv run python tools/narrate.py <SceneClass>.json` "
             "before rendering. Use `--voice af_heart` for the earlier voice. Narration uses a separate Kokoro ONNX runtime and never replaces an existing take. "
+            "Optional monster effects are applied to the voice before mixing. Use "
+            "`uv run python tools/monster.py dry.wav --preset daemon --timed --out voice/<SceneClass>.wav` "
+            "with a fresh destination. Choose daemon, iron, or possession. "
             "Set FILM_AUDIO=score for the sound cues alone or FILM_AUDIO=0 for silence. "
             "A sidecar SRT is exported separately. Keep the scene clock and script in sync when editing.\n"
         )
