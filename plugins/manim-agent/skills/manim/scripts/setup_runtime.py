@@ -3,9 +3,11 @@
 import hashlib
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 
@@ -18,6 +20,7 @@ MODELS = {
 }
 MODEL_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 PLUGIN = SKILL.parents[1]
+SYSCTL = "/usr/sbin/sysctl"
 MARK = "manim-agent-home"  # proves that a folder is ours before anything in it is removed
 
 
@@ -35,6 +38,27 @@ def run(command, **kwargs):
     subprocess.run([str(c) for c in command], check=True, **kwargs)
 
 
+def ask(*command):
+    """What a system command prints, or None if it is missing or fails."""
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, env=build_env(command[0] != SYSCTL), check=False)
+    except OSError:
+        return None
+    return None if result.returncode else result.stdout.strip()
+
+
+def apple_silicon():
+    """Also true for a program running under Rosetta, which believes it is on an Intel Mac."""
+    return sys.platform == "darwin" and (platform.machine() == "arm64" or ask(SYSCTL, "-n", "hw.optional.arm64") == "1")
+
+
+def build_env(native=True):
+    env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT")}
+    if native and apple_silicon():
+        env["PATH"] = "/opt/homebrew/bin" + os.pathsep + env.get("PATH", os.defpath)  # before an Intel Homebrew
+    return env
+
+
 def env_ready(name):
     stamp = home() / name / "installed"
     wanted = digest(SKILL / "requirements" / f"{name}.txt")
@@ -44,8 +68,10 @@ def env_ready(name):
 def install_env(name):
     folder, wanted = home() / name, SKILL / "requirements" / f"{name}.txt"
     folder.mkdir(parents=True, exist_ok=True)
-    env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT")}
-    run(["uv", "venv", "--quiet", "--clear", "--python", "3.12", folder / ".venv"], env=env)
+    env = build_env()
+    # Name the processor, or an Intel uv or Python would build an environment that cannot load Homebrew's cairo.
+    wanted_python = "cpython-3.12-macos-aarch64-none" if apple_silicon() else "3.12"
+    run(["uv", "venv", "--quiet", "--clear", "--python", wanted_python, folder / ".venv"], env=env)
     run(["uv", "pip", "install", "--quiet", "--python", python(name), "-r", wanted], env=env)
     (folder / "installed").write_text(digest(wanted) + "\n")
 
@@ -97,24 +123,52 @@ def registered(client):
     return record.is_file() and "manim-agent@manim-agent" in record.read_text(encoding="utf-8")
 
 
-def system_notes():
-    """Things only the machine's own package manager should install."""
-    install, notes = [], []
+def system_notes(building=True):
+    """What only the machine's own package manager should install: commands to run, advice, and what must come first."""
+    install, notes, first = [], [], []
     if sys.platform == "darwin":
-        have = shutil.which("pkg-config") and not subprocess.run(["pkg-config", "--exists", "cairo"], check=False).returncode
-        if not have:
-            if shutil.which("brew"):
-                install.append(["brew", "install", "cairo", "pkg-config"])
+        native = apple_silicon()
+        # Pycairo has no macOS wheel. It is compiled against Homebrew's cairo, for the same processor as Python.
+        cairo = ask("pkg-config", "--variable=libdir", "cairo")
+        if cairo is None or native and cairo.startswith("/usr/local/"):
+            brew = shutil.which("brew", path=build_env()["PATH"])
+            if brew and not (native and brew.startswith("/usr/local/")):
+                rosetta = ["arch", "-arm64"] if native and platform.machine() != "arm64" else []
+                install.append([*rosetta, "brew", "install", "cairo", "pkg-config"])
             else:
-                notes.append("Install Homebrew (https://brew.sh), then run: brew install cairo pkg-config")
-    elif sys.platform.startswith("linux") and not (
-        shutil.which("pkg-config") and not subprocess.run(["pkg-config", "--exists", "pangocairo"], check=False).returncode
-    ):
-        notes.append("First run: sudo apt install build-essential python3-dev libcairo2-dev libpango1.0-dev (or your distribution's equivalent)")
+                kind = "This Homebrew is for Intel Macs. Install the Apple silicon one" if brew else "Install Homebrew"
+                first.append(f"{kind} (https://brew.sh), then run: brew install cairo pkg-config")
+        if building and ask("xcode-select", "-p") is None:
+            first.append("Install Apple's command line tools, which compile Pycairo: xcode-select --install")
+        if building and int((ask("sw_vers", "-productVersion") or "14").split(".")[0]) < 14:
+            first.append("Update to macOS 14 or newer. PyAV and the narrator have no builds for older versions.")
+    elif sys.platform.startswith("linux") and building and ask("pkg-config", "--exists", "pangocairo") is None:
+        first.append("Run: sudo apt install build-essential python3-dev libcairo2-dev libpango1.0-dev (or your distribution's equivalent)")
     if not (shutil.which("latex") and shutil.which("dvisvgm")):
         tex = "https://www.tug.org/mactex/" if sys.platform == "darwin" else "https://www.tug.org/texlive/"
-        notes.append(f"Optional: LaTeX, needed only for typeset formulas (MathTex). Get it from {tex}")
-    return install, notes
+        notes.append(f"Optional: LaTeX, needed only for MathTex and Tex. MathTypst formulas work without it. Get it from {tex}")
+    return install, notes, first
+
+
+def check_render():
+    """Render a short real scene with the private Manim, and typeset one LaTeX formula if LaTeX is there."""
+    with tempfile.TemporaryDirectory() as folder:
+        command = [str(python("render")), "-B", "-W", "ignore", str(SKILL / "scripts/check.py"), folder]
+        result = subprocess.run(command, capture_output=True, text=True, cwd=folder, check=False)
+    try:
+        return json.loads(result.stdout.splitlines()[-1])
+    except (IndexError, ValueError):
+        return {"manim": "broken", "scene": (result.stderr or result.stdout)[-800:], "latex": ""}
+
+
+def try_render():
+    report = check_render()
+    if report["scene"]:
+        (home() / "render/installed").unlink(missing_ok=True)  # so the next setup builds it again
+        raise ValueError(f"Manim is installed but cannot render. Run setup once more to rebuild it. The error was:\n{report['scene']}")
+    print(f"  Manim {report['manim']} works.")
+    if report["latex"]:
+        print(f"  ! {report['latex']}")
 
 
 def setup(*, yes=False, dry_run=False, voice=True, effects=False, clients=None, source=REPOSITORY, link=True):
@@ -123,9 +177,11 @@ def setup(*, yes=False, dry_run=False, voice=True, effects=False, clients=None, 
     root = home()
     if root.exists() and any(root.iterdir()) and not (root / MARK).is_file():
         raise ValueError(f"{root} exists and is not a Manim Agent folder. Set MANIM_AGENT_HOME to another path.")
-    brew, notes = system_notes()
-    steps = [(" ".join(c), lambda c=c: run(c)) for c in brew]
     envs = ["render"] + ["voice"] * voice + ["effects"] * effects
+    brew, notes, first = system_notes(building=not all(map(env_ready, envs)))
+    if voice and sys.platform == "darwin" and not apple_silicon():
+        first.append("Add --no-voice. The narrator has no build for Intel Macs.")
+    steps = [(" ".join(c), lambda c=c: run(c, env=build_env())) for c in brew]
     size = {"render": "Manim Community Edition", "voice": "the local narrator", "effects": "voice effects"}
     for name in envs:
         if not env_ready(name):
@@ -144,13 +200,18 @@ def setup(*, yes=False, dry_run=False, voice=True, effects=False, clients=None, 
     for client in [c for c in ("claude", "codex") if shutil.which(c)] if clients is None else clients:
         if not registered(client):
             steps.append((f"Add the plugin to {client}", lambda c=client: [run(x) for x in client_commands(c, source)]))
+    steps.append(("Render a short test scene", try_render))
     print("Manim Agent setup\n")
     for text, _ in steps:
         print(f"  • {text}")
     for note in notes:
         print(f"  ! {note}")
+    for need in first:
+        print(f"  ✗ First: {need}")
     if dry_run:
         return
+    if first:
+        raise ValueError("Nothing was changed. Do what is marked First above, then run setup again.")
     if not yes:
         if not sys.stdin.isatty():
             raise ValueError("Review the plan above, then run setup again with --yes.")
