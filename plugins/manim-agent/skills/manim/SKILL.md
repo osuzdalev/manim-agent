@@ -1,6 +1,6 @@
 ---
 name: manim
-description: Create, improve, render and review mathematical or scientific explainer videos with Manim Community Edition. Use for 3Blue1Brown-inspired visual explanations, Summer of Math Exposition (SoME) storytelling, geometry, derivations, graphs, algorithms, probability, simulations, 3D, narration timing, monster voice effects and sound that follows the mathematics. Includes editable CE projects, original short films, and video and audio diagnostics.
+description: Create, improve, render and review mathematical or scientific explainer videos with Manim Community Edition. Use for 3Blue1Brown-inspired visual explanations, Summer of Math Exposition (SoME) storytelling, animating an article faithfully or explaining a topic from many sources, geometry, derivations, graphs, algorithms, probability, simulations, 3D, narration timing, monster voice effects and sound that follows the mathematics. Includes editable CE projects, original short films, and video and audio diagnostics.
 ---
 
 # Manim Agent
@@ -13,10 +13,24 @@ Run `~/.manim-agent/bin/manim-agent doctor`. If the command is missing, or older
 
 Then run `manim-agent config`. **Those settings are the user’s taste. Follow them**: language, tone, teaching style, fonts, background, voice, music, resolution and output folder. A request in the conversation wins over a setting. To change one film, write the setting in its `film.toml`. Change the user’s `config.toml` only when they ask for a new default.
 
+## Choose the mode first
+
+- **Faithful.** The user gives one structured piece and wants it animated: "animate this article", "turn this into a video". Nothing is added, removed, reworded or reordered. Its own figures are rebuilt in Manim. Only the appearance changes.
+- **Melting pot.** The user gives several sources, or a question or topic. You find the one question, order the claims by what depends on what, and teach it.
+
+Ask only when one piece comes with a request that could mean either. Say which mode you chose. Pass it to `new`, which records it in `film.toml`, and follow [the guide to the two modes](references/modes.md). `manim-agent check` compares a film with its sources, and a final render waits until it passes.
+
+```sh
+manim-agent new playbook --mode faithful --source https://example.org/article      # --section "Heading" for one part
+manim-agent new tides --mode melting-pot --source URL --source notes.md            # or no source, for a topic
+```
+
 ## The path from idea to film
 
 ```sh
-manim-agent new why-squares --title "Why odd numbers make squares"   # prints the project folder
+manim-agent new why-squares --mode melting-pot --title "Why odd numbers make squares"   # prints the project folder
+manim-agent look playbook                  # faithful: the source's images and animations, to open
+manim-agent check playbook                 # omissions, additions, order, visuals, untraced claims
 manim-agent voice why-squares              # reads script.toml, measures it, prints when each line starts
 manim-agent render why-squares             # 480p drafts of every scene, side by side
 manim-agent render why-squares TheCorner   # only one scene
@@ -24,7 +38,7 @@ manim-agent render why-squares --final     # full quality
 manim-agent finish why-squares             # one MP4 and SRT in the output folder, drafts deleted
 ```
 
-1. **Write the script first.** `script.toml` holds one chapter per scene and one line per thought. Give each line a key and leave a longer pause after a question. The voice is measured, so nothing has to be guessed or stretched.
+1. **Write the script first.** `script.toml` holds one chapter per scene and one line per thought. Give each line a key. A faithful script is drafted for you from the source. Pauses have names (`name`, `turn`, `think`) measured in 3Blue1Brown's lessons. The voice is measured too, so nothing has to be guessed or stretched.
 2. **Time the picture to the words.** In `film.py`, subclass `Chapter` and place each animation with `self.go(self.at("key", 0.4), 0.8, ...)`: 40% of the way through that line, for 0.8 seconds. Rewording a line moves its animations with it. `self.play` overrides the `run_time` of the animations inside it, so put a quick fade and a slow move in separate `go` calls.
 3. **Look at your drafts.** `render` prints a contact sheet for each scene. Open every one. Fix overlaps, text that leaves its box, empty stretches and `LATE` messages, then render those scenes again.
 4. **Finish.** `finish` refuses a scene that changed after its final render. Watch or sample the finished file, then give the user its path.
@@ -34,6 +48,8 @@ Keep files where the tool puts them. Never save drafts, frames or zip files to t
 In someone’s existing Manim project, keep its interpreter, layout and pins, and use the native commands in [render and review](references/render-and-review.md). Inspect unfamiliar Python before running it. The original author’s `manimlib` is a different library. See [porting](references/porting.md).
 
 ## Teach through the picture
+
+In a faithful film the author has already made these choices. Use this section for the melting pot.
 
 Use 3Blue1Brown as the primary teaching and visual reference. Start with [how to build an explanation](references/storytelling.md) for a new explainer. For the specific reasons behind the SoME selections, see [Sanderson’s judging commentary](references/judging.md). For individual techniques, consult the [3Blue1Brown viewing guide](references/3blue1brown.md) first, then [18 selections from six SoME editions](references/some.md). Study methods and create original scripts, imagery and sound.
 
@@ -46,9 +62,9 @@ For a longer lesson, sketch a short timed sequence. For each shot, identify the 
 
 ## Voice and sound
 
-- Use [narration and timing](references/narration.md) for script work. Point to a specific object, invite a prediction, voice the plausible objection and reason through it. Vary sentence length. Hold the picture steady while a thought develops. Leave longer pauses for an actual comparison, calculation or prediction.
+- Use [narration and timing](references/narration.md) for script work. Point to a specific object, invite a prediction, voice the plausible objection and reason through it. Vary sentence length. Hold the picture steady while a thought develops. The [measured rules](references/transcript-study.md) say when to pause, when to name a term and how often to ask.
 - The configured voice is the default. `bass` is a deep, close British narrator. Check every numeral, acronym and file name, and use `say` in `script.toml` for the ones it misreads. A user’s own recording goes in `voice/<Scene>.wav` and always wins. Never use a paid voice service or record a microphone without being asked.
-- Follow [sound design](references/sound.md). Favor silence and soft chords tied to an event in the picture. **No percussion, background beat, loop or driving accompaniment** unless the user’s settings or request say otherwise. If a collection grows, let a chord gain one note at each addition.
+- Follow [sound design](references/sound.md). A soft jazz piano accompanies the narration by itself, from the cue sheet, and ducks under the voice. Add chords only for events in the picture. **No percussion, background beat or loop** unless the user’s settings or request say otherwise. Call `score.rest(start, end)` where the viewer needs silence. If a collection grows, let a chord gain one note at each addition.
 - For a monster voice or an effect on a voice, use [the voice effects guide](references/monster.md). Process the voice alone.
 
 ## Picture
@@ -65,6 +81,7 @@ Use black, white and built-in CE color families unless the settings differ. Keep
 | A signal, rotating vectors and timed audio | [beats.py](assets/films/beats.py) |
 | 3D construction, plan view and a proof | [tower.py](assets/films/tower.py) |
 | Shared timing, vector batches, piano cues and optional voice | [film_tools.py](assets/films/film_tools.py) |
+| The jazz accompaniment | [jazz_piano.py](assets/films/jazz_piano.py) |
 | Graph, equation transform, surface, camera or Typst starter | [starter](assets/starter) |
 | Core lifecycle, transforms, updaters and debugging | [core](references/core.md) |
 | Equations, LaTeX, Typst, fonts and mathematical graphing | [math and text](references/math-and-text.md) |
@@ -80,6 +97,6 @@ Use ordinary `Scene`, `MovingCameraScene` or `ThreeDScene` classes. Separate the
 ## Check before you deliver
 
 1. Inspect real frames at the opening, each transition, the key inference and the end, at full size and small.
-2. Recheck the facts and the arithmetic apart from the picture. Compare the film with its source when it explains someone’s article or paper, and credit it on screen.
+2. Recheck the facts and the arithmetic apart from the picture. Run `manim-agent check`, then compare the contact sheets with the source yourself, and credit it on screen.
 3. Check the sound around the first word, the quiet gaps and the ending. Say plainly what you could not check, such as how the voice sounds.
 4. Deliver the film’s path, what it covers, what you left out, and any number you made up to illustrate a point.

@@ -6,6 +6,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
@@ -27,7 +28,13 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def project(dest, example="narrated", title=None):
+def recorded_mode(example):
+    """The mode an example film was made in. Hand-timed ones have none."""
+    path = FOLDERS.get(example, ASSETS) / "film.toml"
+    return tomllib.loads(path.read_text(encoding="utf-8")).get("mode") if path.is_file() else None
+
+
+def project(dest, example="narrated", title=None, mode=None):
     """Copy known sources only. Never overlay an existing folder or run what was copied."""
     root = Path(dest).expanduser().resolve()
     if root.exists():
@@ -41,7 +48,7 @@ def project(dest, example="narrated", title=None):
         source = ASSETS / ("starter/scenes.py" if example == "starter" else f"films/{example}.py")
         sources = {source: source.name}
         sources |= {ASSETS / f"films/{s}.json": f"{s}.json" for s in scenes if example != "starter"}
-    sources[ASSETS / "films/film_tools.py"] = "film_tools.py"
+    sources |= {ASSETS / f"films/{name}": name for name in ("film_tools.py", "jazz_piano.py")}
     root.mkdir(parents=True)
     for source, target in sources.items():
         shutil.copyfile(source, root / target)
@@ -51,6 +58,9 @@ def project(dest, example="narrated", title=None):
             f"title = {json.dumps(name)}\nfile = {json.dumps(source_name(example))}\nscenes = {json.dumps(scenes)}\n",
             encoding="utf-8",
         )
+    if mode and "\nmode =" not in film.read_text(encoding="utf-8"):
+        head, _, rest = film.read_text(encoding="utf-8").partition("\n")
+        film.write_text(f'{head}\nmode = "{mode}"\n{rest}', encoding="utf-8")
     if title:
         lines = film.read_text(encoding="utf-8").splitlines()
         lines = [f"title = {json.dumps(title, ensure_ascii=False)}" if x.startswith("title =") else x for x in lines]

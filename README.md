@@ -31,6 +31,12 @@ Setup shows its plan and waits for your yes. Then restart your agent and ask:
 
 > Make a two-minute video on why odd numbers add up to squares.
 
+Or hand it something to work from:
+
+> Animate this article exactly as it is: https://…
+>
+> Here are four sources that disagree. Make one film that settles it.
+
 Prefer to start from your agent? Install the plugin, and it will offer to run setup:
 
 ```sh
@@ -42,9 +48,11 @@ Formulas also need [LaTeX](https://docs.manim.community/en/stable/installation/u
 
 ## What your agent gets
 
+- **Two modes.** *Faithful* keeps an author's words, order and figures, and `manim-agent check` compares the film with the source before it renders. *Melting pot* builds one argument from many sources and traces every claim back.
 - **A way to teach.** Notes on how 3Blue1Brown and the Summer of Math Exposition winners build an explanation.
 - **A voice that sets the pace.** The script is read by a local model and measured. Each animation waits for its words, so you can reword a line without retiming the film.
 - **Eyes on its own work.** Every render comes with a contact sheet, a sound check and a warning when the picture runs late.
+- **A jazz piano.** Soft, original and synthesized. It follows the script, ducks under the voice and can be turned off.
 - **Films to start from.** Five short films, a narrated template and a complete seven-chapter one.
 
 <img src="docs/stills.jpg" alt="Four stills: a timeline of project stages, a review queue, a loop of documents, and a control chart." width="760">
@@ -63,7 +71,7 @@ engine = "kokoro"     # or "command" for your own local model, or "none"
 name = "af_heart"     # the default is "bass", a deep British narrator
 
 [sound]
-music = "none"
+accompaniment = "none"   # no jazz piano, only a scene's own chords
 
 [output]
 folder = "~/Desktop/Films"

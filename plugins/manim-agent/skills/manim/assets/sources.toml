@@ -1,0 +1,15 @@
+# From many sources to one argument. manim-agent check reads this file against script.toml.
+# 1. Capture the sources. 2. Write down every claim worth keeping, with the passage it comes from.
+# 3. Settle what disagrees. 4. Find the one question. 5. Say what each claim needs first.
+
+# The one question the film answers, in the viewer's words.
+question = ""
+
+# [[claim]]
+# id = "slower-review"
+# text = "Median review time rose from 4 to 7 days."
+# from = "a:b12.3"              # source a, block b12, sentence 3 (see sources/a/source.md)
+# needs = ["what-review-is"]    # claims the viewer must already have
+# disputed_by = "b:b04.1"       # another source says otherwise
+# resolved = "b counts only small changes"
+# worked_out = "7 - 4 = 3"      # a number you derived, and how

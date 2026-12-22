@@ -18,8 +18,10 @@ from pathlib import Path
 if sys.version_info < (3, 11):  # noqa: UP036 - run directly, this may meet an older system Python
     sys.exit("Run this with Python 3.11 or newer, for example: uv run --no-project --python 3.12 " + sys.argv[0] + " setup")
 
+import fidelity
 import settings as config
 import setup_runtime
+import source
 import studio
 
 HERE = Path(__file__).resolve().parent
@@ -61,9 +63,100 @@ def human(n):
 def cmd_new(args):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.name):
         raise ValueError("Use letters, digits, dots and dashes in a project name")
+    if args.mode is None and args.source:
+        raise ValueError("Say how to use the source. --mode faithful animates it as it stands, --mode melting-pot draws a new argument from it")
+    if args.mode == "faithful" and (len(args.source) != 1 or args.example != "narrated"):
+        raise ValueError("A faithful film is made from exactly one --source, a link or a file")
+    if args.section and args.mode != "faithful":
+        raise ValueError("--section goes with --mode faithful")
     folder = Path(args.at).expanduser() if args.at else config.home() / "projects"
-    root = studio.project(folder / args.name, args.example, args.title)
+    mode = args.mode or studio.recorded_mode(args.example) or "melting-pot"
+    if mode != "faithful":
+        root = studio.project(folder / args.name, args.example, args.title, mode)
+        print(root)
+        for origin in args.source:
+            add_source(root, origin)
+        return
+    root = studio.project(folder / args.name, args.example, args.title, mode)
+    try:
+        data, problems = source.capture(args.source[0], root / "sources/a", args.section)
+        scenes, script, code, visuals = fidelity.draft(data)
+    except BaseException:
+        shutil.rmtree(root)  # nothing in it yet but copies of the template
+        raise
+    (root / "script.toml").write_text(script, encoding="utf-8")
+    (root / "film.py").write_text(code, encoding="utf-8")
+    (root / "visuals.toml").write_text(visuals, encoding="utf-8")
+    title = args.title or data["section"] or data["title"]
+    (root / "film.toml").write_text(
+        f'title = {json.dumps(title, ensure_ascii=False)}\nfile = "film.py"\nmode = "faithful"\nscenes = {json.dumps(scenes)}\n', encoding="utf-8")
     print(root)
+    captured(root / "sources/a", data, problems)
+    print(f"About {data['words'] / voice_pace():.0f} minutes read in full. If that is long, ask the user before leaving anything out.")
+
+
+def voice_pace():
+    """Words a minute with pauses, as measured for the default narrator."""
+    return 130
+
+
+def captured(folder, data, problems):
+    kinds = [b["kind"] for b in data["blocks"]]
+    print(f"{folder / 'source.md'}\n{data['words']} words. " + ", ".join(f"{kinds.count(k)} {k}" for k in dict.fromkeys(kinds)))
+    if data.get("text_skipped"):
+        print("Read as page furniture, check that none of it is content: " + "; ".join(data["text_skipped"])[:400])
+    for note in problems:
+        print(f"  check  {note}")
+
+
+def add_source(root, origin):
+    taken = {p.name for p in (root / "sources").glob("*")}
+    name = next(n for n in "abcdefghijklmnopqrstuvwxyz" if n not in taken)
+    data, problems = source.capture(origin, root / "sources" / name)
+    plan = root / "sources.toml"
+    if not plan.is_file():
+        shutil.copyfile(studio.ASSETS / "sources.toml", plan)
+    with plan.open("a", encoding="utf-8") as out:
+        out.write(f'\n[[source]]\nid = "{name}"\ntitle = {json.dumps(data["title"], ensure_ascii=False)}\nurl = {json.dumps(data["origin"], ensure_ascii=False)}\n')
+    captured(root / "sources" / name, data, problems)
+
+
+def cmd_capture(args):
+    root = locate(args.project)
+    if fidelity.mode_of(config.read(root / "film.toml")) == "faithful":
+        raise ValueError("A faithful film has one source, captured by: manim-agent new NAME --mode faithful --source URL-or-file")
+    for origin in args.source:
+        add_source(root, origin)
+
+
+def cmd_look(args):
+    root = locate(args.project)
+    folders = sorted(p.parent for p in (root / "sources").glob("*/source.json"))
+    if not folders:
+        raise ValueError(f"{root.name} has no captured source")
+    return max(tool("render", "look.py", {"folder": str(folder)}).returncode for folder in folders)
+
+
+def cmd_check(args):
+    problems = compare(locate(args.project))
+    return bool(problems)
+
+
+def compare(root):
+    _, problems, notes = fidelity.check(root)
+    for note in notes:
+        print(f"  judge  {note}")
+    for problem in problems:
+        print(f"  FIX    {problem}")
+    print("Nothing to fix. The check compares words, order and labels. Whether a picture means the same is for you to judge."
+          if not problems else f"{len(problems)} to fix.")  # fmt: skip
+    return problems
+
+
+def must_match(root):
+    """A film that claims to follow its sources does not get a final render, or leave, until it does."""
+    if fidelity.mode_of(config.read(root / "film.toml")) and compare(root):
+        raise ValueError(f"The film and its sources disagree. Fix the list above, then run: manim-agent check {root.name}")
 
 
 def voice_stamp(root, options):
@@ -92,6 +185,8 @@ def cmd_render(args):
     unknown = set(args.scenes) - set(scenes)
     if unknown:
         raise ValueError(f"Not in film.toml: {', '.join(sorted(unknown))}. Scenes: {', '.join(scenes)}")
+    if args.final:
+        must_match(root)
     if (root / "script.toml").is_file():
         stamp = root / ".work/voice/stamp"
         if not stamp.is_file() or stamp.read_text() != voice_stamp(root, options):
@@ -115,6 +210,7 @@ def cmd_finish(args):
     root = locate(args.project)
     options = config.load(root)
     title, file, scenes = film(root)
+    must_match(root)
     movies = []
     for scene in scenes:
         folder = root / ".work/final" / scene
@@ -236,8 +332,18 @@ def parser():
     p = add("new", cmd_new, "Start a film.")
     p.add_argument("name")
     p.add_argument("--example", choices=studio.EXAMPLES, default="narrated", help="What to start from (default: narrated)")
+    p.add_argument("--mode", choices=fidelity.MODES, help="faithful: animate one piece exactly as it is. melting-pot: one argument from many sources or a topic (default)")
+    p.add_argument("--source", action="append", default=[], help="A link, or an HTML, Markdown or text file. Repeat it for a melting pot")
+    p.add_argument("--section", help="faithful: only the part under this heading")
     p.add_argument("--title", help="Also the finished file's name")
     p.add_argument("--at", help="Parent folder. Default: ~/.manim-agent/projects")
+    p = add("capture", cmd_capture, "Add sources to a melting-pot film.")
+    p.add_argument("project")
+    p.add_argument("source", nargs="+", help="A link, or an HTML, Markdown or text file")
+    p = add("look", cmd_look, "Turn a source's images and animations into pictures to open.")
+    p.add_argument("project", nargs="?")
+    p = add("check", cmd_check, "Compare a film with its sources: omissions, additions, order, visuals, claims.")
+    p.add_argument("project", nargs="?")
     p = add("voice", cmd_voice, "Read script.toml, measure it and write the cue sheets.")
     p.add_argument("project", nargs="?")
     p = add("render", cmd_render, "Render scenes side by side. Drafts are 480p.")
