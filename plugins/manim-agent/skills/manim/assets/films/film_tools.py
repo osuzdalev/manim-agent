@@ -7,7 +7,6 @@ The file also works alone, with the defaults below.
 import json
 import os
 import tempfile
-import tomllib
 import wave
 from itertools import pairwise
 from pathlib import Path
@@ -18,8 +17,7 @@ import numpy as np
 SETTINGS = json.loads(os.environ.get("MANIM_AGENT_SETTINGS") or "{}")
 STYLE = {"title_font": "serif", "text_font": "sans-serif", "mono_font": "monospace", "background": "#000000"}
 STYLE |= SETTINGS.get("style", {})
-SOUND = {"music": "piano", "under_voice": 0.39, "accompaniment": "jazz piano", "accompaniment_level": -15, "accompaniment_dip": 0.3}
-SOUND |= SETTINGS.get("sound", {})
+SOUND = {"music": "piano", "under_voice": 0.39} | SETTINGS.get("sound", {})
 SERIF, SANS, MONO = STYLE["title_font"], STYLE["text_font"], STYLE["mono_font"]
 m.config.background_color = STYLE["background"]
 
@@ -150,25 +148,16 @@ class Score:
 
     Call play() before the first animation. CE can skip add_sound immediately
     after a cached play. FILM_AUDIO=0 mutes the film. FILM_AUDIO=score omits voice.
-    In a Chapter, a jazz piano plays the moments that matter unless the settings say otherwise.
+    A Chapter needs none of this. Its sound is a separate layer, added after the picture is done.
     """
 
     rate = 48_000
 
     def __init__(self, duration):
         self.samples = np.zeros((round(self.rate * duration), 2), np.float32)
-        self.events, self.rests, self.demonstration, self.waiting = [], [], False, None
-
-    def rest(self, start, end):
-        """Keep the accompaniment out of this stretch. The scene's own cues still sound."""
-        self.rests.append((start, end))
+        self.events, self.waiting = [], None
 
     def mix(self, start, mono, pan=0.0):
-        """Add your own sound. It is taken for a demonstration, so the scene gets no accompaniment."""
-        self.demonstration = True
-        self._mix(start, mono, pan)
-
-    def _mix(self, start, mono, pan=0.0):
         i = round(start * self.rate)
         if i < 0 or i >= len(self.samples) or abs(pan) > 1:
             raise ValueError("Check cue position and pan")
@@ -201,11 +190,11 @@ class Score:
             mono = level * env * tone / np.sqrt(len(notes))
             offset = 0 if len(notes) == 1 else 2 * i / (len(notes) - 1) - 1
             place = np.clip(pan + spread * offset, -1, 1)
-            self._mix(start, mono, place)
+            self.mix(start, mono, place)
             # Quiet early room reflections. They never serve as a beat.
             for delay, gain in ((0.039, 0.092), (0.057, 0.062), (0.088, 0.038)):
                 if start + delay < len(self.samples) / self.rate:
-                    self._mix(start + delay, gain * mono, -place)
+                    self.mix(start + delay, gain * mono, -place)
 
     def growing_chord(self, times, pitches, *, level=0.12, release=3.0, spread=0.4):
         """Add one pitch per visual event. Gently retire the previous voicing.
@@ -238,13 +227,12 @@ class Score:
         under_voice = SOUND["under_voice"] if under_voice is None else under_voice
         folder = Path(__file__).resolve().parent
         name = type(scene).__name__
-        script, lines = folder / f"{name}.json", []
+        script = folder / f"{name}.json"
         if script.is_file():
             cues = json.loads(script.read_text(encoding="utf-8"))
             if round(cues["duration"] * self.rate) != len(self.samples):
                 raise ValueError(f"{name} has a different script and score length")
-            lines = cues["lines"]
-            captions(scene, lines)
+            captions(scene, cues["lines"])
 
         if os.environ.get("FILM_AUDIO") == "0" or m.config.dry_run:
             return
@@ -252,44 +240,23 @@ class Score:
         if not recording.is_file():  # your own take comes before the generated one
             recording = folder / ".work/voice" / f"{name}.wav"
         voiced = recording.is_file() and os.environ.get("FILM_AUDIO") != "score"
-        self.waiting = {"recording": recording if voiced else None, "under_voice": under_voice, "lines": lines, "folder": folder}
+        self.waiting = {"recording": recording if voiced else None, "under_voice": under_voice}
         if not isinstance(scene, Chapter):
             self.finish(scene)
 
-    def finish(self, scene, events=(), curtain=None):
-        """Mix everything and lay it under the picture. A Chapter calls this at its end, when it knows what was shown."""
+    def finish(self, scene):
+        """Lay the voice and the scene's own sounds under the picture."""
         if self.waiting is None:
             return
         w, self.waiting = self.waiting, None
-        piano = self.accompaniment(events, w["lines"], type(scene).__name__, w["folder"], w["recording"], curtain)
-        if w["recording"] is None and piano is None and not np.any(self.samples):
+        if w["recording"] is None and not np.any(self.samples):
             return
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "score.wav"
-            self.write_wav(path, w["recording"], under_voice=w["under_voice"], piano=piano)
+            self.write_wav(path, w["recording"], under_voice=w["under_voice"])
             scene.add_sound(str(path), time_offset=-scene.time)
 
-    def accompaniment(self, events, lines, name, folder, recording=None, curtain=None):
-        """The jazz piano for these visual events, levelled against the voice. None when it should not play."""
-        if "none" in (SOUND["music"], SOUND["accompaniment"]) or self.demonstration or not events:
-            return None
-        import jazz_piano
-
-        film = folder / "film.toml"
-        scenes = tomllib.loads(film.read_text(encoding="utf-8")).get("scenes", []) if film.is_file() else []
-        voice, rate = None, self.rate
-        if recording is not None:
-            with wave.open(str(recording), "rb") as src:
-                rate, wide = src.getframerate(), (src.getnchannels(), src.getsampwidth())
-                if wide[1] != 2:
-                    return None  # write_wav explains what is wrong with this recording
-                voice = np.frombuffer(src.readframes(src.getnframes()), "<i2").reshape(-1, wide[0]).mean(axis=1) / 32768
-        return jazz_piano.accompany(
-            events, len(self.samples) / self.rate, name, lines=lines, last=name not in scenes[:-1], busy=self.events, rests=self.rests, curtain=curtain, order=scenes.index(name) if name in scenes else 0,
-            voice=voice, voice_rate=rate, level=SOUND["accompaniment_level"], dip=SOUND["accompaniment_dip"],
-        )  # fmt: skip
-
-    def write_wav(self, path, recording=None, *, under_voice=0.30, piano=None):
+    def write_wav(self, path, recording=None, *, under_voice=0.30):
         """Render the same audio independently when only a voice take has changed."""
         audio = self.samples.copy()
         if recording is not None:
@@ -317,8 +284,6 @@ class Score:
             else:
                 for column in range(2):
                     audio[: len(t), column] += np.interp(t, grid, voice[:, column])
-        if piano is not None:
-            audio += piano
         fade = min(round(0.35 * self.rate), len(audio))
         audio[-fade:] *= np.linspace(1, 0, fade)[:, None]
         peak = np.max(np.abs(audio))
@@ -330,7 +295,7 @@ class Score:
             file.writeframes(np.rint(audio * 32767).astype("<i2").tobytes())
 
 
-def until(scene, end, *animations, **options):
+def until(scene, end, *animations):
     """Land on an absolute cue, rounded to the closest output frame.
 
     End times can come from the narration or an event model. Do not silently
@@ -341,7 +306,7 @@ def until(scene, end, *animations, **options):
     if frames < 1:
         raise ValueError(f"No time for the cue ending at {end:.3f}s (now {scene.time:.3f}s)")
     if animations:
-        scene.play(*animations, run_time=(frames - 1e-7) / fps, **options)
+        scene.play(*animations, run_time=(frames - 1e-7) / fps)
     else:
         scene.pause((frames + 1e-7) / fps)
 
@@ -360,7 +325,7 @@ def seen(animation):
     """What a viewer would say this animation does, or None when nothing visible changes."""
     thing, target = animation.mobject, getattr(animation, "target_mobject", None)
     if isinstance(thing, m.ValueTracker):
-        return {"kind": "run", "x": 0.0, "size": 0.05, "text": False}
+        return {"kind": "run", "what": "", "x": 0.0, "size": 0.05, "text": False}
     if thing is None or not thing.family_members_with_points():
         return None
     target = getattr(thing, "target", None) if target is None else target
@@ -368,74 +333,108 @@ def seen(animation):
     size, x = shape.width * shape.height / (m.config.frame_width * m.config.frame_height), float(shape.get_x())
     letters = all(isinstance(q, (m.Text, m.MarkupText)) or not q.submobjects for q in shape.submobjects) and isinstance(shape, (m.VGroup, m.Text))
     text = isinstance(shape, (m.Text, m.MarkupText, m.MathTex)) or letters and any(isinstance(q, m.Text) for q in shape.submobjects)
-    out = {"x": float(np.clip(x, -7, 7)), "size": float(max(size, shape.width / 200, shape.height / 200)), "text": bool(text)}
+    label = next((q.original_text for q in [shape, *shape.submobjects] if isinstance(getattr(q, "original_text", None), str)), "")
+    out = {"what": label[:40], "x": float(np.clip(x, -7, 7)), "size": float(max(size, shape.width / 200, shape.height / 200)), "text": bool(text)}
     if isinstance(animation, (m.Indicate, m.Circumscribe, m.Flash, m.FocusOn, m.Wiggle, m.ApplyWave, m.ShowPassingFlash)):
         return out | {"kind": "accent"}
     if isinstance(animation, m.MoveAlongPath):
-        return out | {"kind": "move"}
+        way = animation.path
+        closed = np.linalg.norm(way.get_start() - way.get_end()) < 0.05 * way.get_arc_length()
+        return out | {"kind": "move", "far": float(way.get_arc_length()), "way": "circle" if closed else None}
     if animation.is_remover() and not isinstance(animation, m.ReplacementTransform):
         return out | {"kind": "leave"}
     if animation.is_introducer() and not isinstance(animation, m.ReplacementTransform):
-        return out | {"kind": "appear", "drawn": isinstance(animation, m.Create) and not text}
+        return out | {"kind": "appear", "drawn": isinstance(animation, m.Create) and not text,
+                      "way": "circle" if isinstance(animation, m.Create) and isinstance(thing, m.Circle) and size > 0.15 else None}
     if target is not None and target.family_members_with_points():
         step = target.get_center() - thing.get_center()
         ratio = (target.width + target.height) / max(thing.width + thing.height, 1e-6)
         if ratio > 1.15 or ratio < 0.87:
             return out | {"kind": "grow" if ratio > 1 else "shrink"}
         if np.linalg.norm(step) > 0.25:
-            return out | {"kind": "move", "far": float(np.linalg.norm(step))}
+            climbs = abs(step[1]) > max(1.0, 1.5 * abs(step[0]))
+            return out | {"kind": "move", "far": float(np.linalg.norm(step)), "way": ("up" if step[1] > 0 else "down") if climbs else None}
         return out | {"kind": "change"}
     return out | {"kind": "change"}
 
 
 class Chapter(m.Scene):
-    """A scene timed by its script. at() finds a spoken moment, go() waits for it and plays.
+    """The picture layer: a scene drawn to a voice that is already recorded.
 
-    Write every start as at(key, part), with part from 0 to 1 through that line.
-    A LATE message in the render log means the picture could not keep up.
-    Say chord=True on the few moments that carry the story, and the piano plays those alone.
-    If a scene names none, the largest are chosen. For what an updater does, call self.mark.
+    on("key", "word") is the moment a word is spoken, at("key", 0.4) a part of the way through a
+    line, breath("key") the silence after it, and sense("key") what the writer said the line is doing. go() waits for a moment, then plays. A LATE message
+    in the render log means the picture could not keep up. Everything that happens on screen is
+    logged for the sound layer, which comes afterwards. Give go() a few words in shows= for the events
+    that carry the story, so that the next layer never has to read this code. Nothing about music belongs here.
     """
 
     def setup(self):
         data = json.loads((Path(__file__).parent / f"{type(self).__name__}.json").read_text(encoding="utf-8"))
         self.keys, self.length = data["keys"], data["duration"]
-        self.score, self.shown, self.plays, self.curtain = Score(self.length), [], 0, None
+        self.words, self.senses, self.pauses = data.get("words", {}), data.get("senses", {}), data.get("pauses", [])
+        self.score, self.shown, self.plays, self.curtain, self.meaning = Score(self.length), [], 0, None, ""
 
     def at(self, key, part=0.0):
         a, b = self.keys[key]
         return a + (b - a) * part
 
-    def go(self, start, seconds, *animations, chord=False):
+    def on(self, key, word, nth=1):
+        """When the narrator starts to say this word. nth picks a later one of the same line."""
+        plain = lambda x: "".join(c for c in x.casefold() if c.isalnum())  # noqa: E731
+        times = [a for w, a, _ in self.words.get(key, []) if plain(w) == plain(word)]
+        if len(times) < nth:
+            raise ValueError(f"{type(self).__name__}.{key} does not say {word!r}. It says: {' '.join(w for w, *_ in self.words.get(key, []))}")
+        return times[nth - 1]
+
+    def breath(self, key):
+        """The silence that follows a line, as (start, end). This is where the picture can act without competing with a word."""
+        end = self.keys[key][1]
+        return next(((a, b) for a, b in self.pauses if b > end - 0.05), (end, self.length))
+
+    def sense(self, key):
+        """What the writer said this line is doing, in free words, or nothing."""
+        return self.senses.get(key, "")
+
+    def go(self, start, seconds, *animations, shows=""):
+        """shows says in free words what an important event stands for. The log sees a shape shrink, not that time is saved."""
         if start - self.time > 0.04:
             until(self, start)
         elif self.time - start > 0.25:
             print(f"LATE {type(self).__name__} wanted {start:.2f}, now {self.time:.2f}")
-        until(self, self.time + seconds, *animations, **({"chord": True} if chord else {}))
+        self.meaning = shows
+        until(self, self.time + seconds, *animations)
+        self.meaning = ""
 
-    def mark(self, *times, kind="appear", x=0.0, size=0.05):
-        """Give the piano a moment that an updater makes. Several times gather one chord, note by note."""
+    def mark(self, *times, kind="appear", x=0.0, size=0.05, shows=""):
+        """Log something that an updater does, which cannot be seen from the animations."""
         self.plays += 1
-        self.shown += [{"play": self.plays, "start": t, "end": t + 0.1, "kind": kind, "x": x, "size": size, "text": False, "chord": True} for t in times]
+        self.shown += [{"play": self.plays, "start": t, "end": t + 0.1, "kind": kind, "x": x, "size": size, "text": False, "shows": shows} for t in times]
 
-    def play(self, *animations, chord=False, **kwargs):
-        """Play, and remember what was seen and when. chord=True makes it one of the moments that get music."""
+    def play(self, *animations, **kwargs):
         ready, start = self.compile_animations(*animations, **kwargs), self.time
         self.plays += 1
         for whole in ready:
             for one, a, b in leaves(whole, start, whole.run_time):
                 note = seen(one)
                 if note:
-                    self.shown.append(note | {"play": self.plays, "start": a, "end": b, "chord": chord})
+                    self.shown.append(note | {"play": self.plays, "start": a, "end": b, "shows": self.meaning})
         super().play(*ready)
 
     def tear_down(self):
-        self.score.finish(self, self.shown, self.curtain)
+        log = os.environ.get("MANIM_AGENT_PICTURE")
+        if log:  # hand over to the sound layer
+            own = np.any(self.score.samples)
+            if own:
+                np.save(Path(log).with_name("own.npy"), self.score.samples)
+            Path(log).write_text(json.dumps({"duration": self.length, "curtain": self.curtain, "events": self.shown, "own": self.score.events if own else []}))
+        else:
+            self.score.finish(self)
         super().tear_down()
 
     def leave(self, seconds=0.7):
+        """Fade to black at the end of the scene. The sound will fade with it."""
         everything = m.Group(*self.mobjects)
-        self.curtain = max(self.time, self.length - seconds - 0.1)  # no new sound from here, and the last one fades too
+        self.curtain = max(self.time, self.length - seconds - 0.1)
         self.go(self.length - seconds - 0.1, seconds, m.FadeOut(everything))
         if self.length - self.time > 0.5 / m.config.frame_rate:  # a late scene may already have used its last frame
             until(self, self.length)

@@ -25,23 +25,33 @@ manim-agent new playbook --mode faithful --source https://example.org/article   
 manim-agent new tides --mode melting-pot --source URL --source notes.md            # or no source, for a topic
 ```
 
-## The path from idea to film
+## Four layers, in this order
+
+A film is built in layers. Each one uses only the layers before it, and hands the next one something exact to work with: **results and intentions, never a method to decode**. Finish a layer before starting the next. `manim-agent status PROJECT` shows where a film stands and what comes next.
+
+| Layer | You decide | You hand over |
+| --- | --- | --- |
+| **1. Words** `script.toml` | The argument and every spoken line, by the mode | Lines with a key and, where it helps, a `sense` |
+| **2. Voice** `manim-agent voice` | The rhythm: where to pause and how long | The recording, the time of every word and of every pause |
+| **3. Picture** `film.py`, `manim-agent render` | What to show, when, and how fast | The film, and a log of all that happens on screen |
+| **4. Sound** `sound.toml`, `manim-agent sound` | Which moments get music, how it feels, which way it goes | The finished mix |
 
 ```sh
-manim-agent new why-squares --mode melting-pot --title "Why odd numbers make squares"   # prints the project folder
-manim-agent look playbook                  # faithful: the source's images and animations, to open
-manim-agent check playbook                 # points told and in what order, or untraced claims
-manim-agent voice why-squares              # reads script.toml, measures it, prints when each line starts
-manim-agent render why-squares             # 480p drafts of every scene, side by side
-manim-agent render why-squares TheCorner   # only one scene
-manim-agent render why-squares --final     # full quality
-manim-agent finish why-squares             # one MP4 and SRT in the output folder, drafts deleted
+manim-agent new why-squares --mode melting-pot --title "Why odd numbers make squares"   # a complete small film to replace
+manim-agent look playbook            # faithful: the source's images and animations, to open
+manim-agent check why-squares        # 1. points told and in what order, or untraced claims
+manim-agent voice why-squares        # 2. reads it, and prints when each line starts and how much is silence
+manim-agent render why-squares       # 3. 480p drafts of every scene, with the voice. Add a scene name for just one
+manim-agent sound why-squares        # 4. takes seconds and never renders the picture again. --list shows every event
+manim-agent render why-squares --final && manim-agent finish why-squares   # one MP4 and SRT, drafts deleted
 ```
 
-1. **Write the script first.** `script.toml` holds one chapter per scene and one line per thought. Give each line a key. For a faithful film, fill in `outline.toml` before it. Pauses have names (`name`, `turn`, `think`) measured in 3Blue1Brown's lessons. The voice is measured too, so nothing has to be guessed or stretched.
-2. **Time the picture to the words.** In `film.py`, subclass `Chapter` and place each animation with `self.go(self.at("key", 0.4), 0.8, ...)`: 40% of the way through that line, for 0.8 seconds. Rewording a line moves its animations with it. `self.play` overrides the `run_time` of the animations inside it, so put a quick fade and a slow move in separate `go` calls.
-3. **Look at your drafts.** `render` prints a contact sheet for each scene. Open every one. Fix overlaps, text that leaves its box, empty stretches and `LATE` messages, then render those scenes again.
-4. **Finish.** `finish` refuses a scene that changed after its final render. Watch or sample the finished file, then give the user its path.
+1. **Words.** Write the whole narration first, from beginning to end. `script.toml` holds one chapter per scene and one line per thought. For a faithful film, fill in `outline.toml` before it. A line may carry a `sense`: a few free words on what it is doing, such as "a counter-argument", "the example that breaks the rule" or "a small joke". Any words will do, and most lines need none. The later layers read them.
+2. **Voice.** The narration is read at its own speed, and about 22% of the film is pause, as in 3Blue1Brown’s lessons. Pauses have names (`run`, `breath`, `name`, `turn`, `think`). Put one where the viewer needs to look or think. Everything after this is timed to the recording, so settle the words and the rhythm now.
+3. **Picture.** Read each line’s words, `sense` and times, then decide what the viewer has to see. In `film.py`, subclass `Chapter`. Start an event on the word that names it, `self.go(self.on("shrink", "collapses"), 1.6, ...)`, or part of the way through a line, `self.at("shrink", 0.4)`. Let big movements use the silence after a line, `self.breath("shrink")`. The length of the phrase tells you how fast to move. Give the events that carry the story a few words, `shows="building time collapses"`: the log measures what moved, and only you know what it stands for. `render` prints a contact sheet for each scene. Open every one, and fix overlaps, text that leaves its box, empty stretches and `LATE` messages.
+4. **Sound.** Only when the picture is right. Read the list that `manim-agent sound` prints: every event with its time, size and direction, what it shows, and the words around it. Do not open `film.py` for this. Then write `sound.toml`, as described in [sound design](references/sound.md).
+
+If you change a layer, the ones after it are out of date, and the tool says so. `self.play` overrides the `run_time` of the animations inside it, so put a quick fade and a slow move in separate `go` calls. Watch or sample the finished file, then give the user its path.
 
 Keep files where the tool puts them. Never save drafts, frames or zip files to the Desktop, the user’s project or the output folder. Drafts live in the project’s `.work`, and each render replaces the last. `manim-agent clean` clears what unfinished films left behind.
 
@@ -64,7 +74,7 @@ For a longer lesson, sketch a short timed sequence. For each shot, identify the 
 
 - Use [narration and timing](references/narration.md) for script work. Point to a specific object, invite a prediction, voice the plausible objection and reason through it. Vary sentence length. Hold the picture steady while a thought develops. The [measured rules](references/transcript-study.md) say when to pause, when to name a term and how often to ask.
 - The configured voice is the default. `bass` is a deep, close British narrator. Check every numeral, acronym and file name, and use `say` in `script.toml` for the ones it misreads. A user’s own recording goes in `voice/<Scene>.wav` and always wins. Never use a paid voice service or record a microphone without being asked.
-- Follow [sound design](references/sound.md). A soft jazz piano plays the few moments that carry the story, about four or five a minute. Choose them with judgement: say `chord=True` on the animation where the object collapses, splits, builds up or arrives at the answer. Labels, ticks, highlights and exits pass unheard. **No percussion, background beat or loop** unless the user’s settings or request say otherwise. Call `score.rest(start, end)` where the viewer needs silence. If a collection grows, let a chord gain one note at each addition.
+- Follow [sound design](references/sound.md). A soft jazz piano says what the scene says: it goes down when something collapses, climbs when something speeds up, goes round with a loop, turns tense at an obstacle and bright at the way out. You decide this last, in `sound.toml`, with a reason for each moment. **No percussion, background beat or loop** unless the user’s settings or request say otherwise. 
 - For a monster voice or an effect on a voice, use [the voice effects guide](references/monster.md). Process the voice alone.
 
 ## Picture
@@ -81,7 +91,7 @@ Take colors from `film_tools`: `FOCUS` yellow, `MAIN` blue, `GOOD` green, `BAD` 
 | A signal, rotating vectors and timed audio | [beats.py](assets/films/beats.py) |
 | 3D construction, plan view and a proof | [tower.py](assets/films/tower.py) |
 | Shared timing, vector batches, piano cues and optional voice | [film_tools.py](assets/films/film_tools.py) |
-| The jazz accompaniment | [jazz_piano.py](assets/films/jazz_piano.py) |
+| The jazz accompaniment | [jazz_piano.py](scripts/jazz_piano.py) |
 | Graph, equation transform, surface, camera or Typst starter | [starter](assets/starter) |
 | Core lifecycle, transforms, updaters and debugging | [core](references/core.md) |
 | Equations, LaTeX, Typst, fonts and mathematical graphing | [math and text](references/math-and-text.md) |

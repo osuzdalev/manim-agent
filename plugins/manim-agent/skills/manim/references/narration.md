@@ -36,6 +36,8 @@ A number of seconds works too. The pause comes before the line it is written on,
 - **Slow down for a new representation.** [The neural-network lesson](https://www.youtube.com/watch?v=aircAruvnKk&t=184s) goes from roughly 170 to 130 to 212 words a minute over three half-minutes.
 - In [the image-logarithm lesson](https://www.youtube.com/watch?v=ldxFjLJ3rVY&t=32s), directions guide the eye before the abstraction. [Cross-entropy](https://www.youtube.com/watch?v=GlYgs6v2YfU&t=479s) changes one role in a familiar picture. The [ten-point puzzle](https://www.youtube.com/watch?v=j2OwxOGwadU&t=374s) takes a real objection seriously.
 
+The voice layer aims for his share of silence, 22% between the first and the last word of a scene, by stretching or tightening the named pauses a little. Pauses in seconds and `think` stay as written. Set `silence` under `[voice]` to change it. It hands on the time of every word and every pause.
+
 `manim-agent voice` prints the pace of the whole film and names lines that are too long, or that set a task without time for it. Rewrite an overfull sentence or extend the shot before speeding up the recording.
 
 ## A practical edit

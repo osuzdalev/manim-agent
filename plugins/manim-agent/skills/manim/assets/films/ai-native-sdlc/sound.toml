@@ -1,0 +1,68 @@
+# Layer 4, decided last. Which moments deserve music, how they feel, which way they go, and why.
+#   at     the moment: a line of the script plus seconds, copied from the list that `manim-agent sound` prints
+#   why    what the viewer should feel happen here, in your own words. If nothing comes to mind, delete the moment
+#   feel   "tense" is minor and dissonant, "bright" is major and higher, "open" hangs unresolved, "plain" is none of these
+#   way    "down" as when something shrinks or fails, "up" as when it grows or speeds up, "circle" goes round and comes home, "steady"
+#   chords your own progression when none of that fits, such as "E.m9 Eb.9#11 D.maj9"
+# The largest events not listed here fill in quietly and keep the last feeling, up to accompaniment_density. fill = 0 stops that in a scene.
+
+[WhereTheTimeGoes]
+moments = [
+  { at = "one+2.3", feel = "plain", way = "steady", why = "a change sets out on its way" },
+  { at = "suppose+2.5", feel = "bright", way = "up", why = "a tempting promise: ten times faster" },
+  { at = "shrink+0.2", feel = "plain", way = "down", why = "four weeks fall to two days" },
+  { at = "total+0.9", feel = "tense", way = "down", why = "and the whole barely moves" },
+  { at = "moved+0.6", feel = "tense", way = "steady", why = "the wait was somewhere else all along" },
+]
+
+[TheQueue]
+moments = [
+  { at = "flat+4.6", feel = "plain", way = "steady", why = "in balance: as many out as in" },
+  { at = "agents+3.7", feel = "tense", way = "up", why = "each day adds a row" },
+  { at = "ask+3.7", feel = "tense", way = "up", why = "it runs away from the reviewer" },
+  { at = "choice+5.3", feel = "tense", way = "steady", why = "neither way out is acceptable" },
+  { at = "answer+2.6", feel = "bright", way = "steady", why = "a calmer idea arrives" },
+]
+
+[OneFileAtATime]
+moments = [
+  { at = "commit+4.5", feel = "plain", way = "steady", why = "one stage hands over to the next" },
+  { at = "spec-0.6", feel = "plain", way = "steady", why = "the first record is filed" },
+  { at = "plan-0.6", feel = "plain", way = "steady", why = "the second record is filed" },
+  { at = "risk+0.5", feel = "tense", way = "steady", why = "a catch, found while it is still cheap" },
+  { at = "rest-0.6", feel = "bright", way = "steady", why = "the third record is filed" },
+  { at = "rest+4.2", feel = "bright", way = "up", why = "the chain is complete" },
+  { at = "bend+0.1", feel = "bright", way = "circle", why = "the line bends into a loop" },
+]
+
+[RedToGreen]
+moments = [
+  { at = "own+1.4", feel = "plain", way = "circle", why = "a loop of trying and checking" },
+  { at = "again+5.8", feel = "bright", way = "up", why = "everything turns green" },
+  { at = "cheat+0.1", feel = "tense", way = "steady", chords = "E.m6 F#.7#9 G#.dim7", why = "green for the wrong reason" },
+  { at = "hook-0.0", feel = "bright", way = "steady", why = "something that really holds" },
+  { at = "both-0.0", feel = "plain", way = "steady", why = "the same actions meet advice and a rule" },
+]
+
+[ThePersonAtTheGate]
+moments = [
+  { at = "review+0.0", feel = "plain", way = "steady", why = "the same careful passes over every change" },
+  { at = "free+4.0", feel = "open", way = "steady", why = "up to the gate, and no further" },
+  { at = "sign+3.3", feel = "bright", way = "up", why = "a person says yes, and it goes through" },
+]
+
+[ThreeSigma]
+moments = [
+  { at = "metric+1.6", feel = "plain", way = "steady", why = "an ordinary, restless number" },
+  { at = "log+0.5", feel = "tense", way = "up", why = "the first line is crossed" },
+  { at = "diagnose+0.4", feel = "tense", way = "up", why = "the second line is crossed" },
+  { at = "act+0.5", feel = "tense", way = "up", why = "the third line is crossed" },
+  { at = "act+6.4", feel = "bright", way = "down", why = "rolled back: it falls to normal" },
+  { at = "write+5.3", feel = "bright", way = "circle", why = "and round again, without anyone starting it" },
+]
+
+[WhereToStart]
+moments = [
+  { at = "back+4.1", feel = "plain", way = "steady", why = "the blocks that are left to shrink" },
+  { at = "end+0.4", feel = "bright", way = "circle", why = "the change goes round, with people at the gates" },
+]

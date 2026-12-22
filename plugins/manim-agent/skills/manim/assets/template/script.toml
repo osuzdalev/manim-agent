@@ -1,5 +1,6 @@
 # One [[chapter]] per scene, one line per thought. The scene waits for a line by its key.
 # pause: silence before the line. Seconds, or "run" 0.45, "breath" 0.85 (the default), "name" 1.1, "turn" 2, "think" 4.
+# sense: a few free words on what the line is doing, if it helps the picture and the music. Optional.
 # say: how to pronounce the line, when that differs from the caption.
 
 [[chapter]]
@@ -13,6 +14,7 @@ text = "Add up the odd numbers. One. One plus three. One plus three plus five."
 
 [[chapter.line]]
 key = "look"
+sense = "an invitation to spot the pattern"
 pause = 0.6
 text = "One, four, nine. Can you see what comes next?"
 
@@ -31,5 +33,6 @@ text = "Wrap five around that one. Then seven."
 
 [[chapter.line]]
 key = "why"
+sense = "the reason, at last"
 pause = "name"
 text = "Each layer needs one tile more on both sides. That is why it always takes the next odd number."

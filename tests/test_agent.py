@@ -113,16 +113,26 @@ class ProjectTests(Sandbox):
     def test_finish_refuses_missing_and_stale_scenes(self):
         self.run_agent("new", "one")
         project = self.root / "home/projects/one"
-        self.assertIn("no final render", self.run_agent("finish", "one")[2])
+        self.assertIn("words or the voice have changed", self.run_agent("finish", "one")[2])
         options = settings.load(project)
         _, file, scenes = agent.film(project)
         for scene in scenes:
             folder = project / ".work/final" / scene
             folder.mkdir(parents=True)
             (folder / "render.json").write_text(json.dumps(studio.fingerprint(project, file, scene, options)))
+        for command in ("sound", "finish"):  # a layer refuses while one before it is out of date
+            self.assertIn("words or the voice have changed", self.run_agent(command, "one")[2])
+        (project / ".work/voice").mkdir()
+        (project / ".work/voice/stamp").write_text(agent.voice_stamp(project, options))
         file.write_text(file.read_text() + "\n# edited\n")
         self.assertIn("changed after its final render", self.run_agent("finish", "one")[2])
         self.assertFalse((self.root / "Movies").exists())
+
+    def test_status_names_the_next_layer(self):
+        self.run_agent("new", "one")
+        out = self.run_agent("status", "one")[1]
+        self.assertIn("✓ 1 words", out)
+        self.assertIn("Next: manim-agent voice one", out)
 
     def test_render_checks_scene_names_and_location(self):
         self.run_agent("new", "one")
@@ -156,6 +166,7 @@ class VoiceTests(Sandbox):
             script.write_text(script.read_text().replace("Then seven.", "And seven."))
             voice.build(root, options, None, read)
         self.assertEqual((count, len(calls)), (5, 6))
+        self.assertEqual(json.loads((root / "TheCorner.json").read_text())["senses"], {"why": "the reason, at last"})
         sheet = json.loads((root / "TheGuess.json").read_text())
         self.assertEqual(sheet["keys"], {"add": [0.6, 1.61], "look": [2.21, 3.22]})
         with wave.open(str(root / ".work/voice/TheGuess.wav")) as audio:
@@ -163,7 +174,7 @@ class VoiceTests(Sandbox):
         self.assertEqual(len(pcm), round(sheet["duration"] * 24_000))
         self.assertFalse(pcm[: round(0.6 * 24_000)].any())
         self.assertTrue(pcm[round(0.6 * 24_000) : round(1.6 * 24_000)].all())
-        self.assertEqual(len(list((root / ".work/voice/lines").iterdir())), 5)
+        self.assertEqual(len(list((root / ".work/voice/lines").glob("*.pcm"))), 5)
 
     def test_silent_and_custom_engines(self):
         root = self.project()

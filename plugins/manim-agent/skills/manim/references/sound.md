@@ -2,43 +2,51 @@
 
 Keep the voice in front, and give every sound a reason in the picture. **No drums, percussion, click tracks, recurring pulse, loops or driving rhythm, and no music that only fills a silence.** If the subject itself is sound, isolate that demonstration and label it.
 
-## The jazz piano plays the moments that matter
+## The last layer
 
-It is on by default, and it is silent most of the time. **Choosing the moments is your job, and it is a matter of judgement.** Ask of each animation: if this passed unheard, would the viewer miss that something important happened? Almost always the answer is no. Aim for one moment every 8 to 12 seconds, about four or five in a minute.
+Sound is decided when everything else is finished. `manim-agent sound PROJECT` prints what it has to work with: each event on screen with its exact time, size and direction, what the picture layer says it shows, the writer’s `sense` of the line, and the words being spoken. It mixes in seconds and never renders the picture again, so try things.
 
-| Give it music | Let it pass unheard |
-| --- | --- |
-| The object of the film changes: it collapses, splits, turns into something else | Labels, ticks, icons, captions, titles |
-| A quantity builds up or runs away | Parts of a diagram being laid out |
-| Two things meet, or one is blocked | A highlight, a change of colour |
-| The answer arrives, the punchline is shown | Anything leaving, and any change of scenery |
+Write the decisions in `sound.toml`:
 
-Mark a moment where it is animated, and everything unmarked stays silent:
-
-```python
-self.go(self.at("after", 0.24), 1.6, m.ReplacementTransform(build, sliver), chord=True)
-self.mark(t1, t2, t3, x=-4)  # the same, for what an updater does. Several times gather one chord
+```toml
+[ThreeThings]
+moments = [
+  { at = "so+1.7", feel = "plain", way = "down", why = "building time collapses" },
+  { at = "controls+7.1", feel = "tense", way = "up", why = "a flood of code outruns the reader" },
+  { at = "pace+0.7", feel = "bright", way = "up", why = "checks keep up at last" },
+]
 ```
 
-If a scene marks nothing, [jazz_piano.py](../assets/films/jazz_piano.py) picks its few largest events, never closer than four seconds. That is a fallback. It sees size, not meaning, so mark the scenes of a real film yourself.
+**Start from `why`.** What should the viewer feel happen here? If nothing comes to mind, the moment does not need music. Then let the harmony say the same thing:
 
-- **A movement plays a progression** and lands on its last chord exactly when the movement lands. Growing things climb, shrinking things descend.
-- **An arrival plays one full chord.** If it gathers piece by piece, the chord gathers with it from the bass up. One arrival after another walks through a progression.
-- **A question hangs** on a suspended or altered chord. The film’s last moment comes home to D6/9.
-- **The harmony varies.** There are over thirty progressions: ii–V–I, tritone and backdoor turns, secondary dominants, borrowed chords, chromatic descents. Neighbouring scenes draw on different ones.
-- **It is low and full.** Two hands, six notes, a root between A1 and G♯2, and nothing above B4. For more richness go down or inwards, never up.
+| What is said and shown | How it goes |
+| --- | --- |
+| Something shrinks, slows, fails or falls away | `way = "down"`: every chord lower than the last, bass and top note alike |
+| Something grows, speeds up, piles up or wins | `way = "up"` |
+| Something goes round, repeats or returns | `way = "circle"`: up, over the top and home again |
+| A problem, an obstacle, a flaw, a wrong answer | `feel = "tense"`: minor and dissonant, low |
+| A way out, a proof, the answer | `feel = "bright"`: major, higher |
+| Something is asked or left hanging | `feel = "open"`: unresolved. The next decision releases it |
+
+These are starting points, and scenes mean more than this. A counter-argument may begin bright and end tense. A joke may land on the wrong chord. When nothing ready-made fits, write the progression yourself: `chords = "E.m9 Eb.9#11 D.maj9"`. Combine freely, for example a tense climb for growth that runs out of control.
+
+- **Name what carries the story**, often four to eight moments a minute. The largest other events fill in with a lighter hand and keep the last feeling, until `accompaniment_density` (half of everything that happens) is reached. `fill = 0` in a scene leaves only what you named, `fill = 0.8` makes it busier.
+- **A movement plays its progression and lands with it.** Something that simply arrives gets one full chord. If it gathers piece by piece, the chord gathers with it from the bass up.
+- **It is low and full.** Six notes in two hands, about forty chords, nothing above B4. For more richness go down or inwards, never up.
 - **It leaves with the picture.** Nothing is struck in the last second and a half before a fade to black, and what still rings fades out with the image. Leave the film’s last chord three seconds or more.
+- **`rests = [[12.0, 18.5]]`** in a scene keeps a stretch silent, in seconds.
 
-`score.rest(start, end)` keeps a stretch silent. A scene's own `score.harmony` wins at its moment. A scene that adds a waveform with `score.mix` is a demonstration of sound and gets no piano. The level is about 15 dB below the voice, and 30% softer while the narrator speaks.
+The level is about 15 dB below the voice, and 30% softer while the narrator speaks.
 
 ```toml
 [sound]
 accompaniment = "jazz piano"      # "none" keeps only the scene's own chords
 accompaniment_level = -15         # dB relative to the voice
 accompaniment_dip = 0.3           # 30% softer while the narrator speaks
+accompaniment_density = 0.5       # share of the events that get music
 ```
 
-`music = "none"` removes both layers. Change the level by 2 or 3 dB at a time. If a passage needs concentration, call `score.rest`. You cannot hear the result, so say that the user has to judge it, and offer the settings.
+`music = "none"` removes both layers. Change the level by 2 or 3 dB at a time. You cannot hear the result, so say that the user has to judge it, and offer the settings.
 
 Sanderson keeps the explanation itself free of music in the linear algebra and calculus series, and plays it 27–34 dB under the voice in others ([measured](transcript-study.md)). The default is more present than either, and earns it by following the picture.
 

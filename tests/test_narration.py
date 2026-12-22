@@ -6,6 +6,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -82,19 +83,25 @@ class NarrationTests(unittest.TestCase):
         self.assertEqual(json.loads(path.with_suffix(".json").read_text())["voice"], "bass")
 
     def test_bass_pitch_setting_precedes_the_vocoder_and_compensates_duration(self):
-        from unittest import mock
-
         voice = narrate.BassVoice.__new__(narrate.BassVoice)
         self.assertAlmostEqual(sum(weight for _, weight in voice.weights), 1)
         self.assertLess(voice.pitch_ratio, 0.8)
         voice.engine = mock.Mock()
-        voice.engine.create.return_value = (np.ones(2300, dtype=np.float32), 24000)
+        voice.engine.create_timed.return_value = (np.ones(2300, dtype=np.float32), 24000, [])
         voice.style = np.array([1.0])
         out, rate = voice.create("One.", "bass", 0.96, "en-gb")
         self.assertEqual((len(out), rate), (2500, 24000))
-        self.assertAlmostEqual(voice.engine.create.call_args.kwargs["speed"], 0.96 * 25 / 23)
+        self.assertAlmostEqual(voice.engine.create_timed.call_args.kwargs["speed"], 0.96 * 25 / 23)
         with self.assertRaises(ValueError):
             voice.create("One.", "bass", 1.0, "en-us")
+
+    def test_word_times_follow_the_phonemes(self):
+        sounds = [("w", 0.1, 0.2), ("ʌ", 0.2, 0.3), (" ", 0.3, 0.4), ("t", 0.4, 0.5), ("u", 0.5, 0.7), (".", 0.7, 0.9)]
+        self.assertEqual(narrate.spoken_words("One two.", sounds, 0.1, 1.0), [["One", 0.0, 0.2], ["two.", 0.3, 0.6]])
+        engine = mock.Mock()
+        engine.engine.tokenizer.phonemize.side_effect = lambda w, lang: {"12": "ten two", "go.": "go"}[w]
+        three = [("a", 0, 1), (" ", 1, 1), ("b", 1, 2), (" ", 2, 2), ("c", 2, 3)]
+        self.assertEqual(narrate.spoken_words("12 go.", three, 0, 3, engine), [["12", 0.0, 2.0], ["go.", 2.0, 3.0]])
 
     def test_voice_eq_keeps_length_and_silence(self):
         x = np.zeros(4800)

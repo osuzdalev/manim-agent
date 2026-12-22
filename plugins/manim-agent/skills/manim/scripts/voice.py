@@ -48,16 +48,62 @@ def read_script(path):
     return chapters
 
 
-def pace(words, line_seconds, silence, total, chapters):
+def loose(path):
+    """Lines whose pause has a name, or none. Those may stretch to meet the pace. Seconds and "think" stay as written."""
+    out = set()
+    for chapter in tomllib.loads(path.read_text(encoding="utf-8")).get("chapter", []):
+        for n, line in enumerate(chapter.get("line", [])):
+            pause = line.get("pause", "breath")
+            if n and isinstance(pause, str) and pause != "think":
+                out.add((chapter.get("scene"), line.get("key")))
+    return out
+
+
+def quiet(pcm, shortest=0.25):
+    """Every pause in a recording as [start, end], counted as in the study of 3Blue1Brown's lessons:
+    30 ms windows, 20 dB below the 75th percentile, a quarter of a second or more."""
+    import numpy as np
+
+    x = np.frombuffer(bytes(pcm), "<i2") / 32768
+    hop = round(0.03 * RATE)
+    if len(x) < hop:
+        return []
+    level = np.sqrt(np.mean(x[: len(x) // hop * hop].reshape(-1, hop) ** 2, axis=1))
+    voiced = level[level > 1e-4]
+    if not len(voiced):
+        return []
+    off = np.r_[False, level < np.percentile(voiced, 75) / 10, False].astype(int)
+    edges = np.flatnonzero(np.diff(off)) * 0.03
+    return [[round(float(a), 2), round(float(b), 2)] for a, b in zip(edges[::2], edges[1::2], strict=True) if b - a >= shortest - 1e-6]
+
+
+def stretch(share, voiced, inside, fixed, named):
+    """How much to scale the named pauses so that this share of the film is silent. The voice keeps its own speed.
+
+    voiced and inside are the sound and the pauses within the lines, fixed the pauses written in seconds.
+    No pause strays far from its measured length: a natural rhythm matters more than the average.
+    """
+    if not share or not named:
+        return 1.0
+    return min(max((share / (1 - share) * voiced - inside - fixed) / named, 0.8), 1.4)
+
+
+def read_senses(path):
+    """What each line is doing, in the writer's own words: a doubt, an example, the punchline. Optional, and never checked."""
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    return {(c.get("scene"), x.get("key")): str(x["sense"]) for c in data.get("chapter", []) for x in c.get("line", []) if x.get("sense")}
+
+
+def pace(words, silence, total, chapters):
     """What the measured film feels like next to the lessons it learns from. Advice, never an error."""
     notes = []
     if not words or not total:
         return notes
     rate, still = words / total * 60, silence / total
-    notes.append(f"Pace: {words / line_seconds * 60:.0f} words a minute in the lines, {rate:.0f} with pauses, {still:.0%} silence between lines")
+    notes.append(f"Pace: {words / max(total - silence, 1) * 60:.0f} words a minute while speaking, {rate:.0f} with pauses. {still:.0%} is silence, against 22% in 3Blue1Brown's lessons")
     if rate > 175:
         notes.append("  dense: faster than Sanderson with a deeper, slower voice. Cut words or lengthen pauses")
-    if still < 0.08 and words > 60:
+    if still < 0.14 and words > 60:
         notes.append("  breathless: leave a breath between lines, and one real pause for the hardest step")
     lines = [line for _, _, group in chapters for line in group]
     for (key, _, text, _), after in zip(lines, [x[1] for x in lines[1:]] + [9], strict=True):
@@ -97,6 +143,17 @@ def by_command(template, text, speed):
     return np.rint(x * 32767).astype("<i2").tobytes()
 
 
+def even_words(text, seconds):
+    """Word times for a voice that reports none, shared out by length. Right to about a fifth of a second."""
+    words = [w for w in text.split() if any(c.isalnum() for c in w)]
+    size = [len(w) + 1.5 + 3 * w.endswith((".", "?", "!", ",", ":", ";")) for w in words]
+    total, t, out = sum(size) or 1, 0.0, []
+    for w, n in zip(words, size, strict=True):
+        out.append([w, round(t, 3), round(t + seconds * (len(w) + 1) / total, 3)])
+        t += seconds * n / total
+    return out
+
+
 def by_length(text):
     """Silent films still need time to read: about 15 characters a second."""
     return b"\0\0" * round(RATE * max(1.4, len(text) / 15))
@@ -116,7 +173,8 @@ def reader(settings, models):
 
         if engine is None:
             engine = narrate.load_engine(voice["name"], models)
-        return narrate.say(engine, text, voice["name"], voice["speed"], 60)[0]
+        pcm, _, words = narrate.say_timed(engine, text, voice["name"], voice["speed"], 60)
+        return pcm, words
 
     return read
 
@@ -127,23 +185,39 @@ def build(project, settings, models, read=None):
     cache = work / "lines"
     cache.mkdir(parents=True, exist_ok=True)
     identity = json.dumps([voice[k] for k in ("engine", "name", "speed", "command")])
-    total, used, words, spoken_seconds = 0.0, set(), 0, 0.0
-    chapters = read_script(project / "script.toml")
+    total, used, words = 0.0, set(), 0
+    script = project / "script.toml"
+    chapters, senses, flexible = read_script(script), read_senses(script), loose(script)
+
+    def take(spoken):
+        """PCM and word times, from the cache when the line has not changed."""
+        path = cache / (hashlib.sha256((identity + spoken).encode()).hexdigest()[:24] + ".pcm")
+        if not path.is_file() or not path.with_suffix(".json").is_file():
+            got = read(spoken)
+            pcm, times = got if isinstance(got, tuple) else (got, None)
+            path.write_bytes(pcm)
+            path.with_suffix(".json").write_text(json.dumps(times or even_words(spoken, len(pcm) / 2 / RATE)))
+        used.update((path, path.with_suffix(".json")))
+        return path.read_bytes(), json.loads(path.with_suffix(".json").read_text())
+
+    takes = {(scene, key): take(spoken) for scene, _, lines in chapters for key, _, _, spoken in lines}
+    pauses = [(p, (scene, key) in flexible) for scene, _, lines in chapters for key, p, _, _ in lines[1:]]  # from the first word to the last
+    fixed = sum(p for p, free in pauses if not free)
+    inside = sum(b - a for pcm, _ in takes.values() for a, b in quiet(pcm))
+    voiced = sum(len(pcm) for pcm, _ in takes.values()) / 2 / RATE - inside
+    factor = stretch(voice.get("silence", 0), voiced, inside, fixed, sum(p for p, free in pauses if free))
+    gaps = told = 0.0
     for scene, tail, lines in chapters:
-        t, cues, keys, track = 0.0, [], {}, bytearray()
-        for key, pause, text, spoken in lines:
-            path = cache / (hashlib.sha256((identity + spoken).encode()).hexdigest()[:24] + ".pcm")
-            if not path.is_file():
-                path.write_bytes(read(spoken))
-            used.add(path)
-            pcm = path.read_bytes()
-            start = round(t + pause, 2)
+        t, cues, keys, heard, track = 0.0, [], {}, {}, bytearray()
+        for key, pause, text, _ in lines:
+            pcm, times = takes[scene, key]
+            start = round(t + pause * (factor if (scene, key) in flexible else 1), 2)
+            heard[key] = [[w, round(start + a, 2), round(start + b, 2)] for w, a, b in times]
             track.extend(b"\0\0" * (round(start * RATE) - len(track) // 2))
             track.extend(pcm)
             t = round(start + len(pcm) / 2 / RATE + 0.01, 2)
             cues.append([start, t, text])
             words += len(re.findall(r"[\w'’]+", text))
-            spoken_seconds += len(pcm) / 2 / RATE
             keys[key] = [start, t]
         duration = round(t + max(tail, 0.2), 1)
         track.extend(b"\0\0" * (round(duration * RATE) - len(track) // 2))
@@ -154,15 +228,19 @@ def build(project, settings, models, read=None):
             with wave.open(str(recording), "wb") as out:
                 out.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
                 out.writeframes(bytes(track))
-        sheet = {"duration": duration, "lines": cues, "keys": keys}
+        silent = quiet(track) or [[0.0, duration]]
+        first, final = cues[0][0], cues[-1][1]
+        gaps += sum(min(b, final) - max(a, first) for a, b in silent if b > first and a < final)
+        told += final - first
+        sheet = {"duration": duration, "lines": cues, "keys": keys, "words": heard, "pauses": silent, "senses": {k: senses[scene, k] for k in keys if (scene, k) in senses}}
         (project / f"{scene}.json").write_text(json.dumps(sheet, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         total += duration
         print(f"{scene}  {duration:.1f} s  " + "  ".join(f"{k} {a:.1f}" for k, (a, _) in keys.items()))
-    for stale in set(cache.glob("*.pcm")) - used:
+    for stale in set(cache.iterdir()) - used:
         stale.unlink()
     print(f"Total {total:.1f} s")
     if voice["engine"] != "none":
-        print("\n".join(pace(words, spoken_seconds, total - spoken_seconds, total, chapters)))
+        print("\n".join(pace(words, gaps, told, chapters)))
 
 
 if __name__ == "__main__":

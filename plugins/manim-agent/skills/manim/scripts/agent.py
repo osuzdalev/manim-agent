@@ -180,8 +180,7 @@ def cmd_render(args):
     if args.final:
         must_match(root)
     if (root / "script.toml").is_file():
-        stamp = root / ".work/voice/stamp"
-        if not stamp.is_file() or stamp.read_text() != voice_stamp(root, options):
+        if not spoken(root, options):
             print("The script or voice changed, so reading it first.", flush=True)
             if narrate(root, options):
                 return 1
@@ -189,13 +188,48 @@ def cmd_render(args):
     jobs = args.jobs or options["render"]["jobs"] or max(1, (os.cpu_count() or 2) // 2)
 
     def one(scene):
-        request = {"file": str(file), "scene": scene, "folder": str(root / ".work" / kind / scene), "settings": options, "final": args.final}
+        request = {"file": str(file), "scene": scene, "folder": str(root / ".work" / kind / scene), "settings": options, "final": args.final, "scenes": scenes}
         result = tool("render", "studio.py", request, capture_output=True)
         print(result.stdout + (f"FAILED {scene}\n{result.stderr}" if result.returncode else ""), end="", flush=True)
         return result.returncode
 
     with ThreadPoolExecutor(jobs) as pool:
-        return max(pool.map(one, args.scenes or scenes))
+        code = max(pool.map(one, args.scenes or scenes))
+    if not code and not (root / "sound.toml").is_file() and any(studio.layered(root, s) for s in scenes):
+        print(f"These have the voice only. When the picture is right, add the last layer: manim-agent sound {root.name}")
+    return code
+
+
+def spoken(root, options):
+    """Whether the recording still says what the script says. A film timed by hand has no script."""
+    stamp = root / ".work/voice/stamp"
+    return not (root / "script.toml").is_file() or stamp.is_file() and stamp.read_text() == voice_stamp(root, options)
+
+
+def rendered(root, file, scene, options, kind):
+    """Whether this scene's picture exists and still matches everything it was made from."""
+    record = root / ".work" / kind / scene / "render.json"
+    if not record.is_file():
+        return False
+    made, now = json.loads(record.read_text(encoding="utf-8")), studio.fingerprint(root, file, scene, options)
+    return all(made[k] == now[k] for k in now)
+
+
+def cmd_sound(args):
+    root = locate(args.project)
+    options = config.load(root)
+    _, file, scenes = film(root)
+    if not spoken(root, options):
+        raise ValueError(f"The words or the voice have changed since they were recorded. Go through the layers again from: manim-agent voice {root.name}")
+    kinds = [k for k in ("final", "draft") if all(rendered(root, file, s, options, k) for s in scenes)]
+    if not kinds:
+        stale = [s for s in scenes if not rendered(root, file, s, options, "draft")]
+        raise ValueError(f"Sound comes after the picture. Render first: manim-agent render {root.name} ({', '.join(stale)} missing or out of date)")
+    for kind in kinds:
+        request = {"project": str(root), "settings": options, "scenes": scenes, "kind": kind, "list": args.list and kind == kinds[0]}
+        if tool("render", "sound.py", request).returncode:
+            return 1
+    return 0
 
 
 def cmd_finish(args):
@@ -203,17 +237,22 @@ def cmd_finish(args):
     options = config.load(root)
     title, file, scenes = film(root)
     must_match(root)
+    if not spoken(root, options):
+        raise ValueError(f"The words or the voice have changed since the film was made. Run: manim-agent render {root.name} --final")
     movies = []
     for scene in scenes:
         folder = root / ".work/final" / scene
-        record = folder / "render.json"
-        if not record.is_file():
+        if not (folder / "render.json").is_file():
             raise ValueError(f"{scene} has no final render. Run: manim-agent render {root.name} --final")
-        made = json.loads(record.read_text(encoding="utf-8"))
-        now = studio.fingerprint(root, file, scene, options)
-        if any(made[k] != now[k] for k in now):
+        if not rendered(root, file, scene, options, "final"):
             raise ValueError(f"{scene} changed after its final render. Run: manim-agent render {root.name} --final {scene}")
         movies.append(str(folder / f"{scene}.mp4"))
+    if any((root / ".work/final" / s / "picture.json").is_file() for s in scenes):
+        if not (root / "sound.toml").is_file() and "none" not in (options["sound"]["music"], options["sound"]["accompaniment"]):
+            raise ValueError(f"The last layer is missing. Run: manim-agent sound {root.name}")
+        request = {"project": str(root), "settings": options, "scenes": scenes, "kind": "final", "list": False}
+        if tool("render", "sound.py", request, stdout=subprocess.DEVNULL).returncode:
+            return 1
     out = Path(options["output"]["folder"])
     out.mkdir(parents=True, exist_ok=True)
     name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", title).strip(" .") or root.name
@@ -245,7 +284,36 @@ def cmd_clean(args):
     print(f"{human(total)} in all. Sources and finished films are untouched.")
 
 
+def layers(root):
+    """How far a film has come, from the first layer to the last, and what to do next."""
+    options = config.load(root)
+    title, file, scenes = film(root)
+    print(f"{title}  {root}")
+    if not (root / "script.toml").is_file():
+        print("  This film is timed by hand and has no layers.")
+        return
+    voice = spoken(root, options)
+    kind = next((k for k in ("final", "draft") if voice and all(rendered(root, file, s, options, k) for s in scenes)), None)
+    decided = (root / "sound.toml").is_file()
+    reasons = decided and 'why = ""' not in (root / "sound.toml").read_text(encoding="utf-8")
+    steps = [
+        ("1 words", True, "script.toml", "check"),
+        ("2 voice", voice, "recording and the time of every word", "voice"),
+        ("3 picture", bool(kind), f"{kind or 'draft'} render and a log of what it shows", "render"),
+        ("4 sound", bool(kind) and reasons, "sound.toml", "sound"),
+    ]
+    for name, done, what, _ in steps:
+        print(f"  {'✓' if done else '·'} {name:10} {what}")
+    waiting = next((command for _, done, _, command in steps if not done), None)
+    if waiting:
+        print(f"  Next: manim-agent {waiting} {root.name}")
+    else:
+        print(f"  Next: manim-agent {'finish' if kind == 'final' else 'render'} {root.name}{'' if kind == 'final' else ' --final'}")
+
+
 def cmd_status(args):
+    if args.project:
+        return layers(locate(args.project))
     root = config.home()
     print(f"{root}  (version {setup_runtime.version()})")
     for name in ("render", "voice", "effects"):
@@ -337,13 +405,16 @@ def parser():
     p.add_argument("project", nargs="?")
     p = add("check", cmd_check, "See which points of the outline the script tells, or trace claims to their sources.")
     p.add_argument("project", nargs="?")
-    p = add("voice", cmd_voice, "Read script.toml, measure it and write the cue sheets.")
+    p = add("voice", cmd_voice, "Layer 2: read script.toml aloud, and note when every word is spoken.")
     p.add_argument("project", nargs="?")
-    p = add("render", cmd_render, "Render scenes side by side. Drafts are 480p.")
+    p = add("render", cmd_render, "Layer 3: render scenes side by side, and log what they show. Drafts are 480p.")
     p.add_argument("project")
     p.add_argument("scenes", nargs="*")
     p.add_argument("--final", action="store_true", help="Full quality, as set in config.toml")
     p.add_argument("--jobs", type=int, default=0)
+    p = add("sound", cmd_sound, "Layer 4: choose the music from what is said and shown. Does not render the picture again.")
+    p.add_argument("project")
+    p.add_argument("--list", action="store_true", help="Print everything the picture does, with the words around it")
     p = add("finish", cmd_finish, "Join the final scenes, put the film in the output folder, clear the drafts.")
     p.add_argument("project")
     p.add_argument("--replace", action="store_true", help="Overwrite the film of the same name")
@@ -354,7 +425,8 @@ def parser():
     p = add("config", cmd_config, "Print the settings in force.")
     p.add_argument("project", nargs="?")
     p.add_argument("--path", action="store_true", help="Print where your config.toml is")
-    add("status", cmd_status, "Show films, projects and disk use.")
+    p = add("status", cmd_status, "Show films and disk use, or how far one film has come.")
+    p.add_argument("project", nargs="?")
     add("doctor", cmd_doctor, "Check that everything works.")
     p = add("uninstall", cmd_uninstall, "Remove the runtime. Keeps settings and projects.")
     p.add_argument("--everything", action="store_true", help="Remove settings and projects too")

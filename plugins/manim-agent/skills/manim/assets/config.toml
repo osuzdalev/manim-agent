@@ -42,7 +42,8 @@ dim = 0.3           # opacity of what the viewer should set aside
 # engine: "kokoro" reads locally with the model setup installs, "command" runs your own program, "none" is silent.
 engine = "kokoro"
 name = "bass"     # deep British bass, or any Kokoro English voice: af_heart, bm_george, am_michael, ...
-speed = 0.96      # 0.65 to 1.14
+speed = 0.96      # of the voice itself, 0.65 to 1.14
+silence = 0.22    # share of the film that is pause, as in 3Blue1Brown's lessons. Named pauses stretch to meet it; 0 leaves them alone
 # For engine = "command": it must write a WAV to {out}. Example for macOS:
 # command = ["say", "-v", "Daniel", "-o", "{out}", "--data-format=LEI16@24000", "{text}"]
 command = []
@@ -52,5 +53,6 @@ music = "piano"   # "piano" plays the soft chords a scene asks for; "none" remov
 under_voice = 0.39
 accompaniment = "jazz piano"      # plays the few moments that carry the story; "none" keeps only the scene's own chords
 accompaniment_level = -15         # dB relative to the speaking voice
+accompaniment_density = 0.5       # how much of what happens gets music: 1 is every event, 0 only the moments a scene names
 accompaniment_dip = 0.3           # how much softer it plays while the narrator speaks: 0 not at all, 0.3 is 30%
 loudness = -16    # LUFS of the finished film

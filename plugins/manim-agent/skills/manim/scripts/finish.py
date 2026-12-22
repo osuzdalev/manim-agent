@@ -95,7 +95,8 @@ def join(movies, sheets, target, loudness):
                         packet.stream = video
                         count += 1
                 length = count * step
-                tracks.append(sound(movie, round((offset + length) * RATE) - round(offset * RATE)))
+                mix = Path(movie).with_name("mix.wav")  # before any lossy encoding
+                tracks.append(sound(mix if mix.is_file() else movie, round((offset + length) * RATE) - round(offset * RATE)))
                 if sheet and Path(sheet).is_file():
                     for a, b, text in json.loads(Path(sheet).read_text(encoding="utf-8"))["lines"]:
                         rows.append(f"{len(rows) + 1}\n{clock(offset + a)} --> {clock(offset + b)}\n{text}\n")

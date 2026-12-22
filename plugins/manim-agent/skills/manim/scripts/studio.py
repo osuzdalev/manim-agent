@@ -3,6 +3,7 @@
 import ast
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -48,7 +49,7 @@ def project(dest, example="narrated", title=None, mode=None):
         source = ASSETS / ("starter/scenes.py" if example == "starter" else f"films/{example}.py")
         sources = {source: source.name}
         sources |= {ASSETS / f"films/{s}.json": f"{s}.json" for s in scenes if example != "starter"}
-    sources |= {ASSETS / f"films/{name}": name for name in ("film_tools.py", "jazz_piano.py")}
+    sources[ASSETS / "films/film_tools.py"] = "film_tools.py"
     root.mkdir(parents=True)
     for source, target in sources.items():
         shutil.copyfile(source, root / target)
@@ -72,19 +73,33 @@ def source_name(example):
     return "scenes.py" if example == "starter" else f"{example}.py"
 
 
+def layered(root, scene):
+    """Whether the scene is drawn to a cue sheet with keys, which means its sound is a layer of its own."""
+    cues = root / f"{scene}.json"
+    return cues.is_file() and "keys" in json.loads(cues.read_text(encoding="utf-8"))
+
+
 def inputs(root, file, scene):
-    """Everything that can change a scene's picture, sound or subtitles."""
+    """Everything that can change a scene's picture. For a hand-timed film that includes its sound."""
     recording = root / "voice" / f"{scene}.wav"
     if not recording.is_file():
         recording = root / ".work/voice" / f"{scene}.wav"
-    files = [*sorted(root.glob("*.py")), file, root / f"{scene}.json", root / "manim.cfg", recording]
-    return {str(p.relative_to(root)): digest(p) for p in dict.fromkeys(files) if p.is_file()}
+    files = [*sorted(root.glob("*.py")), file, root / f"{scene}.json", root / "manim.cfg", *([] if layered(root, scene) else [recording])]
+    out = {str(p.relative_to(root)): digest(p) for p in dict.fromkeys(files) if p.is_file()}
+    if layered(root, scene):  # a note about meaning does not change what was drawn
+        cues = json.loads((root / f"{scene}.json").read_text(encoding="utf-8"))
+        timing = json.dumps([cues.get(k) for k in ("duration", "lines", "keys", "words")])
+        out[f"{scene}.json"] = hashlib.sha256(timing.encode()).hexdigest()
+    return out
 
 
 def fingerprint(root, file, scene, settings):
     relevant = {k: settings[k] for k in ("render", "style", "palette", "sound")}
     relevant["render"] = {k: v for k, v in relevant["render"].items() if k != "jobs"}
-    relevant["silent"] = settings["voice"]["engine"] == "none"
+    if layered(root, scene):
+        del relevant["sound"]
+    else:
+        relevant["silent"] = settings["voice"]["engine"] == "none"
     return {"inputs": inputs(root, file, scene), "settings": relevant}
 
 
@@ -102,7 +117,7 @@ def command_for(file, scene, media, settings, final):
     ]  # fmt: skip
 
 
-def render(file, scene, folder, settings, *, final=False, environment=None):
+def render(file, scene, folder, settings, *, final=False, environment=None, scenes=()):
     """Replace this scene's previous result. Keep the movie and its review, drop Manim's working files."""
     file, folder = Path(file).resolve(), Path(folder).resolve()
     root = file.parent
@@ -120,6 +135,7 @@ def render(file, scene, folder, settings, *, final=False, environment=None):
     command = command_for(file, scene, media, settings, final)
     record = {"scene": scene, "final": final, "manim": version("manim"), "command": command,
               **fingerprint(root, file, scene, settings)}  # fmt: skip
+    environment = {**(environment or os.environ), "MANIM_AGENT_PICTURE": str(folder / "picture.json")}
     with log.open("w", encoding="utf-8") as handle:
         code = subprocess.run(command, cwd=root, env=environment, stdout=handle, stderr=subprocess.STDOUT, check=False).returncode
     if code:
@@ -128,8 +144,13 @@ def render(file, scene, folder, settings, *, final=False, environment=None):
     if len(movies) != 1:
         raise ValueError(f"Expected one {scene}.mp4, found {len(movies)}. See {log}")
     movie = folder / f"{scene}.mp4"
-    movies[0].replace(movie)
+    picture = (folder / "picture.json").is_file()
+    movies[0].replace(folder / "picture.mp4" if picture else movie)
     shutil.rmtree(media)
+    if picture:  # the voice, and the sound layer if it has been decided
+        import sound
+
+        sound.mix(root, folder, scene, list(scenes) or [scene], settings)
     from inspect_video import inspect
 
     cues = root / f"{scene}.json"
@@ -144,12 +165,10 @@ def render(file, scene, folder, settings, *, final=False, environment=None):
 
 
 if __name__ == "__main__":
-    import os
-
     request = json.loads(sys.stdin.read())
     try:
         movie, report = render(
-            request["file"], request["scene"], request["folder"], request["settings"], final=request["final"],
+            request["file"], request["scene"], request["folder"], request["settings"], final=request["final"], scenes=request["scenes"],
             environment={**os.environ, "MANIM_AGENT_SETTINGS": json.dumps(request["settings"])},
         )  # fmt: skip
     except (ValueError, OSError, SyntaxError) as exc:

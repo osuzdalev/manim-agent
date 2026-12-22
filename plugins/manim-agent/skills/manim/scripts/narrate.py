@@ -21,6 +21,39 @@ DIGESTS = {
 }
 
 
+def with_durations(model):
+    """The verified model with one more output: how long it holds each phoneme. It computes that anyway."""
+    import onnx
+
+    inside = next(n.output[0] for n in model.graph.node if n.name == "/encoder/Clip")
+    model.graph.node.append(onnx.helper.make_node("Cast", [inside], ["duration"], to=onnx.TensorProto.INT64))
+    model.graph.output.append(onnx.helper.make_tensor_value_info("duration", onnx.TensorProto.INT64, None))
+    return model.SerializeToString()
+
+
+class StockVoice:
+    """Any built-in Kokoro voice, with word times."""
+
+    def __init__(self, model_path, voice_path):
+        import onnx
+        import onnxruntime as rt
+        from kokoro_onnx import Kokoro
+
+        session = rt.InferenceSession(with_durations(onnx.load(model_path)), providers=["CPUExecutionProvider"])
+        session._model_path = str(model_path)  # built in memory, and Kokoro checks that the file exists
+        self.engine = Kokoro.from_session(session, str(voice_path))
+
+    def get_voices(self):
+        return self.engine.get_voices()
+
+    def create(self, text, voice, speed, lang):
+        return self.create_timed(text, voice, speed, lang)[:2]
+
+    def create_timed(self, text, voice, speed, lang, **pauses):
+        x, rate, spoken = self.engine.create_timed(text, voice=voice, speed=speed, lang=lang, **pauses)
+        return x, rate, [(s.phoneme, s.start, s.end) for s in spoken]
+
+
 class BassVoice:
     """Original, close-miked British bass preset for the verified Kokoro v1 export.
 
@@ -57,12 +90,14 @@ class BassVoice:
                 tensor = rt.OrtValue.ortvalue_from_numpy(data)
                 options.add_initializer(name, tensor)
                 self._keep_alive.append((data, tensor))
+        source = with_durations(model)
         del model
         if len(self._keep_alive) != len(wanted):
             raise ValueError("The bass preset needs the verified Kokoro v1 pitch projection.")
         session = rt.InferenceSession(
-            str(model_path), sess_options=options, providers=["CPUExecutionProvider"]
+            source, sess_options=options, providers=["CPUExecutionProvider"]
         )
+        session._model_path = str(model_path)  # built in memory, and Kokoro checks that the file exists
         self.engine = Kokoro.from_session(session, str(voice_path))
         self.style = sum(amount * self.engine.get_voice_style(key) for key, amount in self.weights)
 
@@ -70,12 +105,16 @@ class BassVoice:
         return ["bass"]
 
     def create(self, text, voice, speed, lang):
+        return self.create_timed(text, voice, speed, lang)[:2]
+
+    def create_timed(self, text, voice, speed, lang, **pauses):
         from scipy.signal import resample_poly
 
         if voice != "bass" or lang != "en-gb":
             raise ValueError("The bass narrator expects British English.")
-        x, rate = self.engine.create(text, voice=self.style, speed=speed * self.up / self.down, lang=lang)
-        return resample_poly(x, self.up, self.down), rate
+        x, rate, spoken = self.engine.create_timed(text, voice=self.style, speed=speed * self.up / self.down, lang=lang, **pauses)
+        stretch = self.up / self.down
+        return resample_poly(x, self.up, self.down), rate, [(s.phoneme, s.start * stretch, s.end * stretch) for s in spoken]
 
 
 def finish_bass(audio, rate):
@@ -133,22 +172,60 @@ def read_script(source):
     return duration, spoken
 
 
+def spoken_words(text, phonemes, offset, seconds, engine=None, lang="en-gb"):
+    """[word, start, end] for each written word. "1,440" or "SDLC" is one word here and several in the voice."""
+    groups, now = [], None
+    for sound, start, end in phonemes:
+        if sound.isspace():
+            now = None
+        elif sound.isalpha() or sound in "ˈˌːʔ":
+            if now is None:
+                now = [start, end]
+                groups.append(now)
+            now[1] = end
+    written = [w for w in text.split() if any(c.isalnum() for c in w)]
+    if not groups or not written:
+        return []
+    parts = [1] * len(written)
+    if len(groups) != len(written):  # ask the phonemizer how many spoken words each written one makes
+        tokenizer = getattr(getattr(engine, "engine", None), "tokenizer", None)
+        if tokenizer:
+            parts = [max(1, len(tokenizer.phonemize(w, lang).split())) for w in written]
+    total, at, out = sum(parts), 0, []
+    for word, n in zip(written, parts, strict=True):
+        a = min(round(at * len(groups) / total), len(groups) - 1)
+        b = min(max(round((at + n) * len(groups) / total), a + 1), len(groups))
+        start, end = (min(max(t - offset, 0), seconds) for t in (groups[a][0], groups[b - 1][1]))
+        out.append([word, round(float(start), 3), round(float(end), 3)])
+        at += n
+    return out
+
+
 def say(engine, text, voice, speed, seconds, rate=24_000):
+    return say_timed(engine, text, voice, speed, seconds, rate)[:2]
+
+
+def say_timed(engine, text, voice, speed, seconds, rate=24_000):
+    """PCM, the speed used, and when each word is spoken inside it."""
     import numpy as np
 
     requested = round(seconds * rate)
     for attempt in range(4):
         if speed > 1.14:
             break
-        sound, sr = engine.create(
-            text, voice=voice, speed=speed, lang="en-gb" if voice.startswith("b") else "en-us"
-        )
+        lang, phonemes = "en-gb" if voice.startswith("b") else "en-us", []
+        if hasattr(engine, "create_timed"):
+            sound, sr, phonemes = engine.create_timed(text, voice=voice, speed=speed, lang=lang, sentence_pause=0.0, clause_pause=0.0)
+        else:
+            sound, sr = engine.create(text, voice=voice, speed=speed, lang=lang)
         if sr != rate or not np.isfinite(sound).all():
             raise ValueError("Unexpected synthesizer output")
         active = np.where(np.abs(sound) > 0.0015)[0]
         if len(active) == 0:
             raise ValueError("Empty reading")
-        sound = sound[max(0, active[0] - 720) : active[-1] + 2400]
+        head = max(0, active[0] - 720)
+        sound = sound[head : active[-1] + 2400]
+        words = spoken_words(text, phonemes, head / rate, len(sound) / rate, engine, lang)
         if len(sound) <= requested:
             n = min(len(sound) // 2, 180)
             if n < 1:
@@ -160,7 +237,7 @@ def say(engine, text, voice, speed, seconds, rate=24_000):
             smooth = np.linspace(0, 1, n)
             sound[:n] *= smooth
             sound[-n:] *= smooth[::-1]
-            return np.rint(sound * 32767).astype("<i2").tobytes(), speed
+            return np.rint(sound * 32767).astype("<i2").tobytes(), speed, words
         if requested < 1 or speed >= 1.14:
             break
         # Discrete phoneme lengths do not scale perfectly with speed. Always
@@ -214,11 +291,7 @@ def load_engine(voice, models=HOME):
             if hashlib.file_digest(src, "sha256").hexdigest() != digest:
                 raise ValueError(f"Unexpected model file {path}")
         files.append(str(path))
-    if voice == "bass":
-        return BassVoice(*files)
-    from kokoro_onnx import Kokoro
-
-    return Kokoro(*files)
+    return (BassVoice if voice == "bass" else StockVoice)(*files)
 
 
 def main():

@@ -17,6 +17,7 @@ text = "It gets planned, designed, built, tested and deployed. Say that takes tw
 
 [[chapter.line]]
 key = "suppose"
+sense = "the tempting idea"
 pause = 0.6
 text = "Now suppose an AI agent makes the building ten times faster."
 
@@ -27,21 +28,25 @@ text = "How much sooner does the change arrive?"
 
 [[chapter.line]]
 key = "shrink"
+sense = "the collapse"
 pause = 2.6
 text = "Four weeks of building shrink to two days. Everything around it keeps its length."
 
 [[chapter.line]]
 key = "total"
+sense = "disappointment"
 pause = 0.6
 text = "So the twelve weeks become eight point four. Ten times faster at coding is only about one point four times faster overall."
 
 [[chapter.line]]
 key = "instant"
+sense = "even the extreme case fails"
 pause = 0.7
 text = "Even if the code were instant, you would still wait eight weeks."
 
 [[chapter.line]]
 key = "moved"
+sense = "the diagnosis"
 pause = 0.6
 text = "So the bottleneck has moved. It now sits in the steps on either side of the code."
 
@@ -71,16 +76,19 @@ text = "After ten days, how many are waiting?"
 
 [[chapter.line]]
 key = "eighty"
+sense = "it runs away"
 pause = 2.8
 text = "Eighty. And the gap between these two lines keeps on growing."
 
 [[chapter.line]]
 key = "choice"
+sense = "two bad exits"
 pause = 0.7
 text = "You could let the queue build, or wave code through without really reading it. Neither is acceptable."
 
 [[chapter.line]]
 key = "answer"
+sense = "a calmer way"
 pause = 0.7
 text = "The playbook's answer is not to drop the controls. It keeps what they are for, and changes how they are enforced."
 
@@ -116,11 +124,13 @@ text = "Then a plan. Which files change, in what order, and which test will prov
 
 [[chapter.line]]
 key = "risk"
+sense = "a catch, found early"
 pause = 0.6
 text = "Look at the risk. The claims system allows only fifty requests a second, so this panel has to cache."
 
 [[chapter.line]]
 key = "cheap"
+sense = "why early matters"
 pause = 0.6
 text = "Caught here, that costs one edit to a document. Caught after the code is written, it means rework."
 
@@ -131,11 +141,13 @@ text = "Next come the code and its tests, then the review, and then a record of 
 
 [[chapter.line]]
 key = "bend"
+sense = "the line closes into a loop"
 pause = 0.6
 text = "And that last record can become the next intent. The line bends into a loop."
 
 [[chapter.line]]
 key = "trail"
+sense = "everything accounted for"
 pause = 0.8
 text = "Read the records in order, and you have the audit trail. Who asked, what the agent produced, and who approved it."
 
@@ -150,6 +162,7 @@ text = "Now, the checking. Give the agent a way to test its own work."
 
 [[chapter.line]]
 key = "again"
+sense = "trying until it works"
 pause = 0.4
 text = "It writes, runs the tests, sees a failure, and tries again. By the time a person looks, everything is green."
 
@@ -160,16 +173,19 @@ text = "But there are two ways to turn a red test green. Fixing the code is one.
 
 [[chapter.line]]
 key = "cheat"
+sense = "the trick, slightly wicked"
 pause = 2.6
 text = "You could change the test."
 
 [[chapter.line]]
 key = "advice"
+sense = "good intentions"
 pause = 0.9
 text = "So you write an instruction: fix the code, not the test. That is advice. The agent will usually follow it."
 
 [[chapter.line]]
 key = "hook"
+sense = "something that holds"
 pause = 0.6
 text = "A hook is different. It's a small script that runs before a matching action, and it can allow, ask, or block."
 
@@ -204,11 +220,13 @@ text = "That leaves people the question that needs judgment. Is this the right c
 
 [[chapter.line]]
 key = "free"
+sense = "free, until the gate"
 pause = 0.8
 text = "Then it ships. In development, the agent deploys freely. At the production gate, it prepares the release, and stops."
 
 [[chapter.line]]
 key = "sign"
+sense = "a person decides"
 pause = 1.0
 text = "A named release manager has to authorize it. The agent that wrote the code has no way to approve it."
 
@@ -248,11 +266,13 @@ text = "Past two, it calls Claude, which may read and diagnose, but change nothi
 
 [[chapter.line]]
 key = "act"
+sense = "it is allowed to act, a little"
 pause = 0.5
 text = "Past three, Claude may act. But only by opening a pull request, or by running a rollback that was approved in advance."
 
 [[chapter.line]]
 key = "write"
+sense = "round again"
 pause = 0.8
 text = "Then it writes up what it found, as a new intent.md. The loop has started again, and nobody had to start it."
 say = "Then it writes up what it found, as a new intent dot M D. The loop has started again, and nobody had to start it."
@@ -268,6 +288,7 @@ tail = 5.4
 
 [[chapter.line]]
 key = "back"
+sense = "the opening picture returns"
 pause = 0.5
 text = "So, back to our twelve weeks. Faster coding shrank one block. The loop goes after the others."
 
@@ -283,6 +304,7 @@ text = "Those are expectations, so measure them. Your commits already carry the 
 
 [[chapter.line]]
 key = "five"
+sense = "an invitation"
 pause = 0.7
 text = "Where do you begin? These five practices need nothing else in place first."
 
@@ -293,5 +315,6 @@ text = "Pick one that sits beside your longest wait."
 
 [[chapter.line]]
 key = "end"
+sense = "the whole idea in two lines"
 pause = 0.9
 text = "Agents carry the change around the loop. People stand at the gates."

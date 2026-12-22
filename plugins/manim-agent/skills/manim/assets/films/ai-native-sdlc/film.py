@@ -81,7 +81,7 @@ class WhereTheTimeGoes(Chapter):
         fast = pipeline(BUILD_FAST, y2)
         ten_small = words("10× faster", 27, AGENT).next_to(fast[2][1], m.UP, buff=0.12)
         self.go(at("shrink", 0.05), 2.0, m.Transform(low, fast), m.Transform(ten, ten_small),
-                m.FadeOut(ask))
+                m.FadeOut(ask), shows="four weeks of building fall to two days")
         self.go(at("shrink", 0.58), 1.4,
                 *[m.Indicate(low[i][0], color=m.WHITE, scale_factor=1.03) for i in (0, 1, 3, 4)])
         end = -6 + AROUND + BUILD_FAST
@@ -160,13 +160,13 @@ class TheQueue(Chapter):
         pile.set_opacity(0)
         self.add(gap, line, pile)
         t0 = at("agents", 0.42)
-        self.mark(*[t0 + 3.2 * d / 3 for d in (1, 2, 3)], x=-4)  # a note for each day's row, as it lands
+        self.mark(*[t0 + 3.2 * d / 3 for d in (1, 2, 3)], x=-4, shows="another day of changes piles up")
         self.go(t0, 3.2, clock.animate(rate_func=m.linear).set_value(3), m.FadeIn(opened_l, waiting))
         ask = words("?", 70, CHANGE, SERIF).move_to([-4.0, 1.0, 0])
         ten = m.DashedLine(ax.c2p(DAYS, 0), ax.c2p(DAYS, 120), color=m.WHITE, stroke_width=2)
         self.go(at("ask"), 0.8, m.FadeIn(ask), m.Create(ten))
         t0 = at("ask", 1) + 0.9
-        self.mark(*[t0 + 1.85 * (d - 3) / 7 for d in range(4, 11)], x=-4)
+        self.mark(*[t0 + 1.85 * (d - 3) / 7 for d in range(4, 11)], x=-4, shows="another day of changes piles up")
         self.go(t0, 1.85, m.FadeOut(ask), clock.animate(rate_func=m.linear).set_value(DAYS))
         for obj in (gap, line, *pile):
             obj.clear_updaters()
@@ -221,9 +221,6 @@ class OneFileAtATime(Chapter):
     def construct(self):
         s, at = self.score, self.at
         commits = [at("spec") - 0.75, at("plan") - 0.75, at("rest") - 0.75, at("rest", 0.12), at("rest", 0.42), at("rest", 0.68)]
-        # One pitch joins the chord for each record that is committed.
-        for i, t in enumerate(commits):
-            s.harmony(t + 0.5, (50, 57, 62, 66, 69, 73)[: i + 1], duration=1.9, level=0.09, spread=0.35)
         s.play(self)
 
         xs = [-5.75 + 2.3 * i for i in range(6)]
@@ -348,7 +345,7 @@ class OneFileAtATime(Chapter):
         curved = m.VGroup(*[link(i, i + 1) for i in range(5)])
         back = link(5, 0).set_color(CHANGE)
         self.go(at("bend", 0.02), 2.6, *[m.Transform(a, b) for a, b in zip(stations, ring)],
-                *[m.Transform(a, b) for a, b in zip(links, curved)])
+                *[m.Transform(a, b) for a, b in zip(links, curved)], shows="the line of stages bends into a loop")
         self.go(at("bend", 0.62), 1.1, m.GrowArrow(back))
         trail = m.VGroup()
         for i, (q, w, c) in enumerate([("Who asked?", "the intent", CHANGE), ("What was made?", "spec to code", AGENT), ("Who approved?", "the merges", HUMAN)]):
@@ -654,7 +651,6 @@ class ThreeSigma(Chapter):
 class WhereToStart(Chapter):
     def construct(self):
         s, at = self.score, self.at
-        s.growing_chord([at("five", 0.4) + 0.6 * i for i in range(5)], (50, 57, 64, 66, 73), level=0.11)
         s.play(self)
 
         y = 1.45

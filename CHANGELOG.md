@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+
+- Films are built in four layers: words, voice, picture, sound. Each uses only the ones before it, and `status PROJECT` shows how far a film has come.
+- The voice layer gives the exact time of every word and pause, and aims for 3Blue1Brown's share of silence. `self.on("line", "word")` starts an animation on a word.
+- The picture layer logs everything it shows. `shows=` adds what an event stands for.
+- The sound layer is new: `manim-agent sound` lists the log beside the narration, and `sound.toml` holds the decisions, each with a reason. Mixing takes seconds and never renders the picture again.
+- The harmony follows the meaning: down, up or round, tense, bright or open, or your own chords.
+- `accompaniment_density` sets how much of what happens gets music.
+
 ## 0.6.0
 
 - The piano plays only the moments that matter, four or five a minute. A scene names them with `chord=True`. Otherwise the largest are chosen.

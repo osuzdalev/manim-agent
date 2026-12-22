@@ -50,9 +50,9 @@ On a Mac you need macOS 14 or newer and [Homebrew](https://brew.sh), which setup
 
 - **Two modes.** *Faithful* retells one piece for the ear and the eye, keeping its points, order, punchlines and figures. *Melting pot* builds one argument from many sources and traces every claim back.
 - **A way to teach.** Notes on how 3Blue1Brown and the Summer of Math Exposition winners build an explanation.
-- **A voice that sets the pace.** The script is read by a local model and measured. Each animation waits for its words, so you can reword a line without retiming the film.
+- **Four layers.** Words, voice, picture, sound, in that order. Each hands the next something exact: the time of every word and pause, then a log of everything on screen. Change the music in seconds without rendering again.
 - **Eyes on its own work.** Every render comes with a contact sheet, a sound check and a warning when the picture runs late.
-- **A jazz piano.** Soft, original and synthesized. It plays only the moments that matter, with a progression that moves and lands together with the picture.
+- **A jazz piano that follows the meaning.** Soft, original and synthesized. It goes down when something collapses, climbs when it speeds up, turns tense at a problem and bright at the way out.
 - **Films to start from.** Five short films, a narrated template and a complete seven-chapter one.
 
 <img src="docs/stills.jpg" alt="Four stills: a timeline of project stages, a review queue, a loop of documents, and a control chart." width="760">
