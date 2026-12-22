@@ -1,5 +1,5 @@
 # One [[chapter]] per scene, one line per thought. The scene waits for a line by its key.
-# pause: silence before the line, in seconds. Leave a long one after a question.
+# pause: silence before the line. Seconds, or "run" 0.45, "breath" 0.85 (the default), "name" 1.1, "turn" 2, "think" 4.
 # say: how to pronounce the line, when that differs from the caption.
 
 [[chapter]]
@@ -27,10 +27,9 @@ text = "Start with a single tile. Wrap three around its corner, and you have a b
 
 [[chapter.line]]
 key = "wrap"
-pause = 0.5
 text = "Wrap five around that one. Then seven."
 
 [[chapter.line]]
 key = "why"
-pause = 0.6
+pause = "name"
 text = "Each layer needs one tile more on both sides. That is why it always takes the next odd number."

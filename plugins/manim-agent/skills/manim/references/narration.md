@@ -17,15 +17,26 @@ An example edit for a lesson about sound:
 
 Hold the two opposite arrows and the zero amplitude together. Then let a full cycle happen in real time, with the tones alone.
 
-## How fast?
+## How fast, and where to stop
 
-The [transcript study](transcript-study.md) examined six widely viewed lessons and seven recent ones. The six historical passages averaged about 190 words per elapsed minute. Five regular English tracks from 2026 averaged about 191. Two automatically captioned lessons were checked separately. Individual passages varied considerably. A dense script can still feel patient when one example stays visible for several minutes.
+The [measured study](transcript-study.md) covers 24 lessons. Sanderson speaks at about 227 words a minute and is silent for a fifth of the time, which makes 177 words per elapsed minute. Our deeper narrator speaks at about 187, so a film lands near 115 to 145. Leave the voice at its own speed and give it the silence.
 
-- [The neural-network lesson](https://www.youtube.com/watch?v=aircAruvnKk&t=184s) goes from roughly 170 to 130 to 212 words per minute over three successive thirty-second windows. Slow down for a new representation. Resume once its parts are familiar.
-- [The drawing with rotating arrows](https://www.youtube.com/watch?v=r6sGWTCMz2k&t=40s) leaves several seconds to watch. [The compression lesson](https://www.youtube.com/watch?v=qbsb9DpdZ6s&t=1009s) makes room for a bit-count prediction. Only four of 66 question endings in the historical sample had a caption gap of at least two seconds. Use a longer gap for an actual task.
+| In `script.toml` | Seconds | Use it |
+| --- | ---: | --- |
+| `pause = "run"` | 0.45 | The line finishes the thought before it |
+| nothing, or `"breath"` | 0.85 | Between sentences. Also after a question that is answered at once |
+| `pause = "name"` | 1.1 | Before a new term gets its name |
+| `pause = "turn"` | 2 | Before a new part, or while a result is shown |
+| `pause = "think"` | 4 | After a question or task the viewer can really attempt |
+
+A number of seconds works too. The pause comes before the line it is written on, so the silence after a question belongs to the next line. The first line of a chapter waits 0.6 seconds.
+
+- **Most questions run on.** He pauses no longer after a question than after a statement. Reserve `think` for a prediction the picture makes possible, such as a [bit-count estimate](https://www.youtube.com/watch?v=qbsb9DpdZ6s&t=1009s).
+- **Long silences follow statements.** Say what will happen, then let the picture do it. [The drawing with rotating arrows](https://www.youtube.com/watch?v=r6sGWTCMz2k&t=40s) leaves several seconds to watch.
+- **Slow down for a new representation.** [The neural-network lesson](https://www.youtube.com/watch?v=aircAruvnKk&t=184s) goes from roughly 170 to 130 to 212 words a minute over three half-minutes.
 - In [the image-logarithm lesson](https://www.youtube.com/watch?v=ldxFjLJ3rVY&t=32s), directions guide the eye before the abstraction. [Cross-entropy](https://www.youtube.com/watch?v=GlYgs6v2YfU&t=479s) changes one role in a familiar picture. The [ten-point puzzle](https://www.youtube.com/watch?v=j2OwxOGwadU&t=374s) takes a real objection seriously.
 
-Treat the numbers as observations. Time speech with a read-through, then the actual recording. A short standalone clip with pauses, a novice audience, mathematical symbols spoken aloud and silent captions all need different budgets. Rewrite an overfull sentence or extend the shot before speeding up the recording. Keep the speaker’s natural variation.
+`manim-agent voice` prints the pace of the whole film and names lines that are too long, or that set a task without time for it. Rewrite an overfull sentence or extend the shot before speeding up the recording. In a faithful film the words are fixed, so only the pauses and the split into lines are yours.
 
 ## A practical edit
 
