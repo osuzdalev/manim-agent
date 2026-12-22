@@ -129,13 +129,13 @@ def plan(lines, duration, name="", last=True, busy=(), rests=()):
         # The chord lands in the breath before the sentence, so its attack covers no first word.
         lead = min(0.55 * before, 0.5) if before >= 0.3 else 0
         chord(max(0.1, start - lead), now, min(end - start + 1.0, 6.5), 0.62, voices=4 if i % 3 else 3, root=before >= 1.6)
-        t = start - lead + rng.uniform(6.2, 7.6)
-        while end - t > 2.2:  # a long sentence: two inner notes, then room again
+        t, turn = start - lead + rng.uniform(1.9, 2.9), 0
+        while end - t > 0.9:  # keep the harmony sounding under the sentence, never on a beat
             if free(t) and hand:
-                for k in sorted(rng.choice(hand, 2, replace=False)):
-                    notes.append((t, int(k), min(4.5, duration - t), 0.4, "chord"))
-                    t += 0.03
-            t += rng.uniform(5.8, 7.8)
+                for k in sorted(rng.choice(hand, 2 + turn % 2, replace=False)):
+                    notes.append((t, int(k), min(5.0, duration - t), rng.uniform(0.42, 0.52), "chord"))
+                    t += rng.uniform(0.015, 0.045)
+            t, turn = t + rng.uniform(1.7, 3.1), turn + 1
         if final:
             if after >= 0.8:
                 chord(end + 0.22, "I6" if last else "IV", min(after - 0.25, 7), 0.66, root=True)
@@ -146,7 +146,7 @@ def plan(lines, duration, name="", last=True, busy=(), rests=()):
             continue
         if after < 1.5:
             continue
-        # A pause with room in it. Answer the line, then be gone before the voice returns.
+        # A pause with room in it. Answer the line, and finish the phrase before the voice returns.
         room_left = min(after - 0.75, 4.2)
         count = int(np.clip(room_left / 0.85, 1, 4))
         t = end + 0.24
@@ -184,7 +184,7 @@ def talking(duration, voice=None, rate=RATE):
 
 
 def duck(on, high, low):
-    """Gain for each 10 ms: down before a word arrives, up slowly once the voice has rested."""
+    """Gain for each 10 ms: a little down before a word arrives, up slowly once the voice has rested."""
     gain, g = np.empty(len(on)), low if on[:20].any() else high
     for i in range(len(on)):
         target = low if on[i : i + 22].any() else high
@@ -193,8 +193,19 @@ def duck(on, high, low):
     return gain
 
 
-def accompany(lines, duration, name="", *, last=True, busy=(), rests=(), voice=None, voice_rate=RATE, level=-13.0, under=-25.0):
-    """The finished stereo part, or None. level and under are dB relative to the speaking voice."""
+def steady(x, amount=0.85):
+    """Hold the piano near one level, so a fading chord does not leave a hole. Real silence stays silent."""
+    hop = RATE // 20
+    power = np.mean(x[: len(x) // hop * hop].reshape(-1, hop, 2) ** 2, axis=(1, 2))
+    window = np.hanning(31)
+    level = np.sqrt(np.convolve(np.pad(power, 15, mode="edge"), window / window.sum(), "valid"))
+    usual = np.percentile(level[level > level.max() * 0.03], 60)
+    gain = np.clip((usual / np.maximum(level, usual * 0.05)) ** amount, 0.5, 4)
+    return x * np.interp(np.arange(len(x)) / hop, np.arange(len(gain)) + 0.5, gain)[:, None]
+
+
+def accompany(lines, duration, name="", *, last=True, busy=(), rests=(), voice=None, voice_rate=RATE, level=-15.0, dip=0.3):
+    """The finished stereo part, or None. level is dB relative to the speaking voice, dip how much softer it plays under it."""
     notes = plan(lines, duration, name, last, busy, rests)
     if not notes:
         return None
@@ -205,7 +216,7 @@ def accompany(lines, duration, name="", *, last=True, busy=(), rests=(), voice=N
         sound = note(midi, seconds, touch, rng)[: len(out) - i]
         place = np.clip((midi - 60) / 60, -0.3, 0.3)
         out[i : i + len(sound)] += sound[:, None] * np.sqrt([1 - place, 1 + place])
-    out = room(out, rng)
+    out = steady(room(out, rng))
     frame = RATE // 10
     power = np.mean(out[: len(out) // frame * frame].reshape(-1, frame, 2) ** 2, axis=(1, 2))
     out /= np.sqrt(np.percentile(power[power > power.max() * 1e-3], 75))
@@ -216,7 +227,7 @@ def accompany(lines, duration, name="", *, last=True, busy=(), rests=(), voice=N
         level_now = np.mean(voice[: len(voice) // hop * hop].reshape(-1, hop) ** 2, axis=1)
         both = min(len(on), len(level_now))
         speech = np.sqrt(np.mean(level_now[:both][on[:both]])) if on[:both].any() else speech
-        gain = duck(on, 10 ** (level / 20), 10 ** (under / 20))
+        gain = duck(on, 10 ** (level / 20), (1 - dip) * 10 ** (level / 20))
     else:
         gain = np.full(int(np.ceil(duration * 100)), 10 ** (level / 20))
     for a, b in rests:  # nothing may ring into a demonstration of sound

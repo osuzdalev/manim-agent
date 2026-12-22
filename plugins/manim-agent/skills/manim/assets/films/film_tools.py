@@ -18,7 +18,7 @@ import numpy as np
 SETTINGS = json.loads(os.environ.get("MANIM_AGENT_SETTINGS") or "{}")
 STYLE = {"title_font": "serif", "text_font": "sans-serif", "mono_font": "monospace", "background": "#000000"}
 STYLE |= SETTINGS.get("style", {})
-SOUND = {"music": "piano", "under_voice": 0.39, "accompaniment": "jazz piano", "accompaniment_level": -13, "accompaniment_under_voice": -25}
+SOUND = {"music": "piano", "under_voice": 0.39, "accompaniment": "jazz piano", "accompaniment_level": -15, "accompaniment_dip": 0.3}
 SOUND |= SETTINGS.get("sound", {})
 SERIF, SANS, MONO = STYLE["title_font"], STYLE["text_font"], STYLE["mono_font"]
 m.config.background_color = STYLE["background"]
@@ -265,7 +265,7 @@ class Score:
                 voice = np.frombuffer(src.readframes(src.getnframes()), "<i2").reshape(-1, wide[0]).mean(axis=1) / 32768
         return jazz_piano.accompany(
             lines, len(self.samples) / self.rate, name, last=name not in scenes[:-1], busy=self.events, rests=self.rests,
-            voice=voice, voice_rate=rate, level=SOUND["accompaniment_level"], under=SOUND["accompaniment_under_voice"],
+            voice=voice, voice_rate=rate, level=SOUND["accompaniment_level"], dip=SOUND["accompaniment_dip"],
         )  # fmt: skip
 
     def write_wav(self, path, recording=None, *, under_voice=0.30, piano=None):

@@ -64,7 +64,7 @@ For a longer lesson, sketch a short timed sequence. For each shot, identify the 
 
 - Use [narration and timing](references/narration.md) for script work. Point to a specific object, invite a prediction, voice the plausible objection and reason through it. Vary sentence length. Hold the picture steady while a thought develops. The [measured rules](references/transcript-study.md) say when to pause, when to name a term and how often to ask.
 - The configured voice is the default. `bass` is a deep, close British narrator. Check every numeral, acronym and file name, and use `say` in `script.toml` for the ones it misreads. A user’s own recording goes in `voice/<Scene>.wav` and always wins. Never use a paid voice service or record a microphone without being asked.
-- Follow [sound design](references/sound.md). A soft jazz piano accompanies the narration by itself, from the cue sheet, and ducks under the voice. Add chords only for events in the picture. **No percussion, background beat or loop** unless the user’s settings or request say otherwise. Call `score.rest(start, end)` where the viewer needs silence. If a collection grows, let a chord gain one note at each addition.
+- Follow [sound design](references/sound.md). A soft jazz piano accompanies the narration by itself, from the cue sheet, and plays a little softer under the voice. Add chords only for events in the picture. **No percussion, background beat or loop** unless the user’s settings or request say otherwise. Call `score.rest(start, end)` where the viewer needs silence. If a collection grows, let a chord gain one note at each addition.
 - For a monster voice or an effect on a voice, use [the voice effects guide](references/monster.md). Process the voice alone.
 
 ## Picture

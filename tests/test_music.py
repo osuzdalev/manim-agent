@@ -43,15 +43,24 @@ class JazzPianoTests(unittest.TestCase):
         np.testing.assert_array_equal(self.part, again)
         self.assertNotEqual(piano.plan(LINES, LENGTH, "Scene"), piano.plan(LINES, LENGTH, "Other"))
 
-    def test_it_ducks_under_the_voice_and_never_clips(self):
+    def test_it_stays_present_under_the_voice(self):
+        second = lambda x, rate, t: db(x[round(t * rate) : round((t + 1) * rate)])  # noqa: E731
+        said = db(self.voice[self.voice != 0])
+        under = [second(self.part, 48_000, t) - said for a, b, _ in LINES for t in np.arange(a + 0.3, b - 1, 0.5)]
+        pause = db(self.part[round(9.6 * 48_000) : round(12.4 * 48_000)]) - said
+        self.assertAlmostEqual(np.mean(under), pause - 3.1, delta=2.5)  # 30% softer
+        self.assertGreater(min(under), pause - 9)  # and never gone
+        with_dip = piano.accompany(LINES, LENGTH, "Scene", voice=self.voice, voice_rate=24_000, dip=0.6)
+        self.assertLess(db(with_dip), db(self.part) - 1)
+
+    def test_it_never_covers_the_voice_or_clips(self):
         inside = np.zeros(len(self.part), bool)
         for a, b, _ in LINES:
             inside[round((a + 0.3) * 48_000) : round(b * 48_000)] = True
         pause = self.part[round(9.6 * 48_000) : round(12.4 * 48_000)]
         said = db(self.voice[self.voice != 0])
-        self.assertLess(db(self.part[inside]) - said, -22)
-        self.assertGreater(db(pause) - said, -20)
-        self.assertLess(db(pause) - said, -8)
+        self.assertLess(db(self.part[inside]) - said, -14)
+        self.assertLess(db(pause) - said, -10)
         self.assertLess(np.abs(self.part).max(), 0.5)
 
     def test_consonants_keep_their_band(self):

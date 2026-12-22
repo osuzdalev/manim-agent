@@ -6,21 +6,21 @@ Keep the voice in front. Two layers of sound serve it: the chords a scene plays 
 
 It is on by default, as the owner's choice. `Score.play` adds it by itself, from the cue sheet, so a scene needs no code for it.
 
-- **It follows the script.** A warm voicing lands in the breath before a sentence, not on a beat. A long sentence may get two inner notes. In a pause of 1.5 seconds or more, a few single notes answer. After a question the harmony stays suspended, and the next line releases it. The last line of the last scene moves from the dominant to a D6/9. Earlier scenes end open.
-- **It leaves room.** The piano drops before each word arrives and comes back slowly. Measured on two films, it sits about 31 dB below the voice while the narrator speaks and 13 dB below in the pauses. Nothing it plays has a partial above 2.2 kHz, so consonants keep their band.
+- **It follows the script.** A warm voicing lands in the breath before a sentence, not on a beat. Inner notes keep a long sentence company. In a pause of 1.5 seconds or more, a few single notes answer. After a question the harmony stays suspended, and the next line releases it. The last line of the last scene moves from the dominant to a D6/9. Earlier scenes end open.
+- **It stays with the voice.** It plays about 15 dB below the voice in the pauses and only 30% softer while the narrator speaks. New notes keep the harmony sounding under a long sentence, and a slow leveller fills the hole a fading chord would leave. The owner of the default found that a piano which vanishes under speech is more distracting than one that stays. Nothing it plays has a partial above 2.2 kHz, so consonants keep their band.
 - **It is original and repeatable.** [jazz_piano.py](../assets/films/jazz_piano.py) synthesizes every note. The name of the scene chooses among a few chord sequences and all small variations, so a scene always sounds the same. No tune, sample or recording is used. Voicings are rootless sevenths, ninths and thirteenths in D, the key of the event chords, and each moves as little as possible from the one before.
 - **It gives way.** It plays nothing around a chord the scene asks for. `score.rest(start, end)` silences it for a stretch. A bracketed caption line does the same. A scene that adds its own waveform with `score.mix` is taken for a demonstration of sound and gets no piano at all.
 
 ```toml
 [sound]
 accompaniment = "jazz piano"      # "none" keeps only the scene's own chords
-accompaniment_level = -13         # in the pauses, dB relative to the voice
-accompaniment_under_voice = -25   # while the narrator speaks. Decaying notes end up lower
+accompaniment_level = -15         # dB relative to the voice
+accompaniment_dip = 0.3           # 30% softer while the narrator speaks
 ```
 
-`music = "none"` removes both layers. Raise or lower the two levels together, by 3 or 4 dB at a time. If a passage needs concentration, call `score.rest`. You cannot hear the result, so say that the user has to judge it, and offer the settings.
+`music = "none"` removes both layers. Change the level by 2 or 3 dB at a time. If a passage needs concentration, call `score.rest`. You cannot hear the result, so say that the user has to judge it, and offer the settings.
 
-Sanderson keeps the explanation itself free of music in the linear algebra and calculus series, and plays it 27–34 dB under the voice in others ([measured](transcript-study.md)). The default follows the second practice.
+Sanderson keeps the explanation itself free of music in the linear algebra and calculus series, and plays it 27–34 dB under the voice in others ([measured](transcript-study.md)). The default follows the second practice, and is more present.
 
 ## Listen to the references
 
