@@ -150,14 +150,14 @@ class Score:
 
     Call play() before the first animation. CE can skip add_sound immediately
     after a cached play. FILM_AUDIO=0 mutes the film. FILM_AUDIO=score omits voice.
-    A jazz piano accompanies the cue sheet's lines unless the settings say otherwise.
+    In a Chapter, a jazz piano plays the visual events unless the settings say otherwise.
     """
 
     rate = 48_000
 
     def __init__(self, duration):
         self.samples = np.zeros((round(self.rate * duration), 2), np.float32)
-        self.events, self.rests, self.demonstration = [], [], False
+        self.events, self.rests, self.demonstration, self.waiting = [], [], False, None
 
     def rest(self, start, end):
         """Keep the accompaniment out of this stretch. The scene's own cues still sound."""
@@ -252,17 +252,26 @@ class Score:
         if not recording.is_file():  # your own take comes before the generated one
             recording = folder / ".work/voice" / f"{name}.wav"
         voiced = recording.is_file() and os.environ.get("FILM_AUDIO") != "score"
-        piano = self.accompaniment(lines, name, folder, recording if voiced else None)
-        if not voiced and piano is None and not np.any(self.samples):
+        self.waiting = {"recording": recording if voiced else None, "under_voice": under_voice, "lines": lines, "folder": folder}
+        if not isinstance(scene, Chapter):
+            self.finish(scene)
+
+    def finish(self, scene, events=()):
+        """Mix everything and lay it under the picture. A Chapter calls this at its end, when it knows what was shown."""
+        if self.waiting is None:
+            return
+        w, self.waiting = self.waiting, None
+        piano = self.accompaniment(events, w["lines"], type(scene).__name__, w["folder"], w["recording"])
+        if w["recording"] is None and piano is None and not np.any(self.samples):
             return
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "score.wav"
-            self.write_wav(path, recording if voiced else None, under_voice=under_voice, piano=piano)
-            scene.add_sound(str(path))
+            self.write_wav(path, w["recording"], under_voice=w["under_voice"], piano=piano)
+            scene.add_sound(str(path), time_offset=-scene.time)
 
-    def accompaniment(self, lines, name, folder, recording=None):
-        """The jazz piano for these lines, already levelled against the voice. None when it should not play."""
-        if "none" in (SOUND["music"], SOUND["accompaniment"]) or self.demonstration or not lines:
+    def accompaniment(self, events, lines, name, folder, recording=None):
+        """The jazz piano for these visual events, levelled against the voice. None when it should not play."""
+        if "none" in (SOUND["music"], SOUND["accompaniment"]) or self.demonstration or not events:
             return None
         import jazz_piano
 
@@ -276,7 +285,7 @@ class Score:
                     return None  # write_wav explains what is wrong with this recording
                 voice = np.frombuffer(src.readframes(src.getnframes()), "<i2").reshape(-1, wide[0]).mean(axis=1) / 32768
         return jazz_piano.accompany(
-            lines, len(self.samples) / self.rate, name, last=name not in scenes[:-1], busy=self.events, rests=self.rests,
+            events, len(self.samples) / self.rate, name, lines=lines, last=name not in scenes[:-1], busy=self.events, rests=self.rests,
             voice=voice, voice_rate=rate, level=SOUND["accompaniment_level"], dip=SOUND["accompaniment_dip"],
         )  # fmt: skip
 
@@ -321,7 +330,7 @@ class Score:
             file.writeframes(np.rint(audio * 32767).astype("<i2").tobytes())
 
 
-def until(scene, end, *animations):
+def until(scene, end, *animations, **options):
     """Land on an absolute cue, rounded to the closest output frame.
 
     End times can come from the narration or an event model. Do not silently
@@ -332,9 +341,51 @@ def until(scene, end, *animations):
     if frames < 1:
         raise ValueError(f"No time for the cue ending at {end:.3f}s (now {scene.time:.3f}s)")
     if animations:
-        scene.play(*animations, run_time=(frames - 1e-7) / fps)
+        scene.play(*animations, run_time=(frames - 1e-7) / fps, **options)
     else:
         scene.pause((frames + 1e-7) / fps)
+
+
+def leaves(animation, start, seconds):
+    """Every single animation inside groups and lagged starts, with the moment it really begins and ends."""
+    if isinstance(animation, m.AnimationGroup) and len(animation.animations):
+        scale = seconds / max(animation.max_end_time, 1e-6)
+        for part, a, b in animation.anims_with_timings:
+            yield from leaves(part, start + a * scale, (b - a) * scale)
+    else:
+        yield animation, start, start + seconds
+
+
+def seen(animation):
+    """What a viewer would say this animation does, or None when nothing visible changes."""
+    thing, target = animation.mobject, getattr(animation, "target_mobject", None)
+    if isinstance(thing, m.ValueTracker):
+        return {"kind": "run", "x": 0.0, "size": 0.05, "text": False}
+    if thing is None or not thing.family_members_with_points():
+        return None
+    target = getattr(thing, "target", None) if target is None else target
+    shape = target if animation.is_introducer() and target is not None and target.family_members_with_points() else thing
+    size, x = shape.width * shape.height / (m.config.frame_width * m.config.frame_height), float(shape.get_x())
+    letters = all(isinstance(q, (m.Text, m.MarkupText)) or not q.submobjects for q in shape.submobjects) and isinstance(shape, (m.VGroup, m.Text))
+    text = isinstance(shape, (m.Text, m.MarkupText, m.MathTex)) or letters and any(isinstance(q, m.Text) for q in shape.submobjects)
+    out = {"x": float(np.clip(x, -7, 7)), "size": float(max(size, shape.width / 200, shape.height / 200)), "text": bool(text)}
+    if isinstance(animation, (m.Indicate, m.Circumscribe, m.Flash, m.FocusOn, m.Wiggle, m.ApplyWave, m.ShowPassingFlash)):
+        return out | {"kind": "accent"}
+    if isinstance(animation, m.MoveAlongPath):
+        return out | {"kind": "move"}
+    if animation.is_remover() and not isinstance(animation, m.ReplacementTransform):
+        return out | {"kind": "leave"}
+    if animation.is_introducer() and not isinstance(animation, m.ReplacementTransform):
+        return out | {"kind": "appear", "drawn": isinstance(animation, m.Create) and not text}
+    if target is not None and target.family_members_with_points():
+        step = target.get_center() - thing.get_center()
+        ratio = (target.width + target.height) / max(thing.width + thing.height, 1e-6)
+        if ratio > 1.15 or ratio < 0.87:
+            return out | {"kind": "grow" if ratio > 1 else "shrink"}
+        if np.linalg.norm(step) > 0.25:
+            return out | {"kind": "move", "rise": float(step[1])}
+        return out | {"kind": "change"}
+    return out | {"kind": "change"}
 
 
 class Chapter(m.Scene):
@@ -342,23 +393,46 @@ class Chapter(m.Scene):
 
     Write every start as at(key, part), with part from 0 to 1 through that line.
     A LATE message in the render log means the picture could not keep up.
+    Each animation is also noted down for the piano, which plays what the viewer sees.
+    For what an updater does, call self.mark(when, ...) and play the tracker with quiet=True.
     """
 
     def setup(self):
         data = json.loads((Path(__file__).parent / f"{type(self).__name__}.json").read_text(encoding="utf-8"))
         self.keys, self.length = data["keys"], data["duration"]
-        self.score = Score(self.length)
+        self.score, self.shown, self.plays = Score(self.length), [], 0
 
     def at(self, key, part=0.0):
         a, b = self.keys[key]
         return a + (b - a) * part
 
-    def go(self, start, seconds, *animations):
+    def go(self, start, seconds, *animations, quiet=False):
         if start - self.time > 0.04:
             until(self, start)
         elif self.time - start > 0.25:
             print(f"LATE {type(self).__name__} wanted {start:.2f}, now {self.time:.2f}")
-        until(self, self.time + seconds, *animations)
+        until(self, self.time + seconds, *animations, **({"quiet": True} if quiet else {}))
+
+    def mark(self, *times, kind="appear", x=0.0, size=0.05):
+        """Tell the piano about what an updater does. Several times make one gesture, a note for each."""
+        self.plays += 1
+        self.shown += [{"play": self.plays, "start": t, "end": t + 0.1, "kind": kind, "x": x, "size": size, "text": False} for t in times]
+
+    def play(self, *animations, quiet=False, **kwargs):
+        """Play, and remember what was seen and when. quiet=True keeps the piano out of it."""
+        ready, start = self.compile_animations(*animations, **kwargs), self.time
+        self.plays += 1
+        if not quiet:
+            for whole in ready:
+                for one, a, b in leaves(whole, start, whole.run_time):
+                    note = seen(one)
+                    if note:
+                        self.shown.append(note | {"play": self.plays, "start": a, "end": b})
+        super().play(*ready)
+
+    def tear_down(self):
+        self.score.finish(self, self.shown)
+        super().tear_down()
 
     def leave(self, seconds=0.7):
         everything = m.Group(*self.mobjects)

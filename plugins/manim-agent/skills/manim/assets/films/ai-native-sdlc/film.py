@@ -46,10 +46,6 @@ def pipeline(build=WEEKS["Build"], y=0.0, left=-6.0, height=1.0):
 class WhereTheTimeGoes(Chapter):
     def construct(self):
         s, at = self.score, self.at
-        s.harmony(0.2, (50, 57, 64), duration=3.6, level=0.07)
-        s.harmony(at("shrink") + 0.3, (57, 64), duration=2.2, level=0.08)
-        s.harmony(at("total", 0.12), (50, 57, 64, 66), duration=3, level=0.08)
-        s.harmony(at("moved", 0.1), (47, 54, 62), duration=3, level=0.08)
         s.play(self)
 
         y = 1.05
@@ -112,9 +108,6 @@ class WhereTheTimeGoes(Chapter):
 class TheQueue(Chapter):
     def construct(self):
         s, at = self.score, self.at
-        s.harmony(at("ask", 0.8), (50, 57), duration=2, level=0.07)
-        s.harmony(at("eighty"), (50, 57, 62, 65), duration=3.2, level=0.09)
-        s.harmony(at("answer", 0.1), (50, 57, 64, 66), duration=3.4, level=0.07)
         s.play(self)
 
         title = heading("What happens in front of the reviewer?")
@@ -166,11 +159,15 @@ class TheQueue(Chapter):
                             if clock.get_value() >= i + 0.98 else r.set_opacity(0))
         pile.set_opacity(0)
         self.add(gap, line, pile)
-        self.go(at("agents", 0.42), 3.2, clock.animate(rate_func=m.linear).set_value(3), m.FadeIn(opened_l, waiting))
+        t0 = at("agents", 0.42)
+        self.mark(*[t0 + 3.2 * d / 3 for d in (1, 2, 3)], x=-4)  # a note for each day's row, as it lands
+        self.go(t0, 3.2, clock.animate(rate_func=m.linear).set_value(3), m.FadeIn(opened_l, waiting), quiet=True)
         ask = words("?", 70, CHANGE, SERIF).move_to([-4.0, 1.0, 0])
         ten = m.DashedLine(ax.c2p(DAYS, 0), ax.c2p(DAYS, 120), color=m.WHITE, stroke_width=2)
         self.go(at("ask"), 0.8, m.FadeIn(ask), m.Create(ten))
-        self.go(at("ask", 1) + 0.9, 1.85, m.FadeOut(ask), clock.animate(rate_func=m.linear).set_value(DAYS))
+        t0 = at("ask", 1) + 0.9
+        self.mark(*[t0 + 1.85 * (d - 3) / 7 for d in range(4, 11)], x=-4)
+        self.go(t0, 1.85, m.FadeOut(ask), clock.animate(rate_func=m.linear).set_value(DAYS), quiet=True)
         for obj in (gap, line, *pile):
             obj.clear_updaters()
         brace = m.BraceBetweenPoints(ax.c2p(DAYS, 40), ax.c2p(DAYS, 120), color=m.WHITE)
@@ -227,7 +224,6 @@ class OneFileAtATime(Chapter):
         # One pitch joins the chord for each record that is committed.
         for i, t in enumerate(commits):
             s.harmony(t + 0.5, (50, 57, 62, 66, 69, 73)[: i + 1], duration=1.9, level=0.09, spread=0.35)
-        s.harmony(at("bend", 0.45), (50, 57, 62, 66, 69, 73), duration=3.8, level=0.09, spread=0.4)
         s.play(self)
 
         xs = [-5.75 + 2.3 * i for i in range(6)]
@@ -369,10 +365,6 @@ class OneFileAtATime(Chapter):
 class RedToGreen(Chapter):
     def construct(self):
         s, at = self.score, self.at
-        s.harmony(at("again", 0.75), (57, 64, 69), duration=2.4, level=0.08)
-        s.harmony(at("two", 0.9), (50, 57), duration=2, level=0.06)
-        s.harmony(at("cheat", 0.6), (50, 56, 62), duration=2.4, level=0.08)
-        s.harmony(at("rule", 0.5), (50, 57, 64, 66), duration=3, level=0.08)
         s.play(self)
 
         title = heading("Who checks the agent’s work?")
@@ -477,7 +469,9 @@ class RedToGreen(Chapter):
                 movers.add(mark)
         self.add(movers)
         illus = words("Illustration. Crosses are attempts to edit a test.", 22, LABEL).to_corner(m.DR, buff=0.35)
-        self.go(at("both"), at("rule") - 0.4 - at("both"), go_t.animate(rate_func=m.linear).set_value(1), m.FadeIn(illus, run_time=0.6))
+        t0, span = at("both"), at("rule") - 0.4 - at("both")
+        self.mark(*[t0 + span * (7.2 + 0.95 * k) / 23.2 for k, is_bad in enumerate(kinds) if is_bad], kind="accent")  # each stop at the hook
+        self.go(t0, span, go_t.animate(rate_func=m.linear).set_value(1), m.FadeIn(illus, run_time=0.6), quiet=True)
         movers.clear_updaters()
         self.remove(movers)
         sums = m.VGroup(words("rare", 40, BAD, SERIF).move_to([4.6, lanes_y[0] + 0.6, 0]), words("stopped", 40, HUMAN, SERIF).move_to([4.6, lanes_y[1] + 0.6, 0]))
@@ -492,9 +486,6 @@ class RedToGreen(Chapter):
 class ThePersonAtTheGate(Chapter):
     def construct(self):
         s, at = self.score, self.at
-        s.harmony(at("where"), (50, 57), duration=2.4, level=0.07)
-        s.harmony(at("free", 0.72), (50, 55), duration=2, level=0.07)
-        s.harmony(at("sign", 0.4), (50, 57, 64, 66), duration=3.2, level=0.09)
         s.play(self)
 
         title = heading("Where does a person belong?")
@@ -571,10 +562,6 @@ def failure_series():
 class ThreeSigma(Chapter):
     def construct(self):
         s, at = self.score, self.at
-        s.harmony(at("log", 0.12), (50, 57), duration=1.8, level=0.075)
-        s.harmony(at("diagnose", 0.08), (50, 57, 62), duration=1.9, level=0.08)
-        s.harmony(at("act", 0.06), (50, 57, 62, 65), duration=2.2, level=0.085)
-        s.harmony(at("write", 0.5), (50, 57, 64, 66, 73), duration=3.4, level=0.085)
         s.play(self)
 
         base, mean, sd, drift, fall = failure_series()
@@ -668,9 +655,7 @@ class ThreeSigma(Chapter):
 class WhereToStart(Chapter):
     def construct(self):
         s, at = self.score, self.at
-        s.harmony(0.3, (50, 57, 64), duration=3.2, level=0.07)
         s.growing_chord([at("five", 0.4) + 0.6 * i for i in range(5)], (50, 57, 64, 66, 73), level=0.11)
-        s.harmony(at("end", 0.95), (50, 57, 64, 66, 73), duration=4.2, level=0.09)
         s.play(self)
 
         y = 1.45

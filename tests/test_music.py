@@ -32,58 +32,66 @@ def db(x):
     return 10 * np.log10(np.mean(np.square(x)) + 1e-20)
 
 
+def event(play, start, end, kind, x=0.0, size=0.1, text=False, **more):
+    return {"play": play, "start": start, "end": end, "kind": kind, "x": x, "size": size, "text": text, **more}
+
+
+EVENTS = [
+    event(1, 0.6, 1.4, "appear"),
+    *[event(2, 3.0 + 0.4 * i, 3.5 + 0.4 * i, "appear", x=i - 2) for i in range(5)],
+    event(3, 8.0, 10.0, "shrink", x=3),
+    event(4, 12.0, 12.6, "accent", x=-4),
+    event(5, 15.0, 15.8, "leave"), event(5, 15.0, 15.8, "appear"),
+    event(6, 20.0, 20.5, "appear", size=0.004, text=True),
+    event(7, 33.2, 33.9, "leave", size=0.8),
+]  # fmt: skip
+
+
 class JazzPianoTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.voice = speech()
-        cls.part = piano.accompany(LINES, LENGTH, "Scene", voice=cls.voice, voice_rate=24_000)
+        cls.part = piano.accompany(EVENTS, LENGTH, "Scene", lines=LINES, voice=cls.voice, voice_rate=24_000)
+        cls.notes = piano.plan(EVENTS, LENGTH, "Scene", lines=LINES)
 
-    def test_same_scene_same_music_another_scene_another(self):
-        again = piano.accompany(LINES, LENGTH, "Scene", voice=self.voice, voice_rate=24_000)
+    def test_every_note_has_something_to_look_at(self):
+        for t, *_, why in self.notes:
+            self.assertTrue(any(e["start"] - 0.05 <= t <= e["end"] + 0.25 for e in EVENTS), (t, why))
+        for e in EVENTS:
+            self.assertTrue(any(e["start"] <= t <= e["end"] + 0.1 for t, *_ in self.notes), e)
+        self.assertEqual(piano.plan([], LENGTH, "Scene", lines=LINES), [])  # a still picture stays silent, whatever is said
+        self.assertIsNone(piano.accompany([], LENGTH, "Scene", lines=LINES))
+
+    def test_the_gesture_follows_the_event(self):
+        during = lambda a, b: [n for n in self.notes if a <= n[0] <= b]  # noqa: E731
+        build = during(3, 5.6)
+        self.assertEqual(len(build), 5)  # one note for each arrival, rising, from left to right
+        self.assertEqual([n[1] for n in build], sorted(n[1] for n in build))
+        self.assertEqual([n[4] for n in build], [-2, -1, 0, 1, 2])
+        landing = [n for n in during(8, 10.2) if "arrives" in n[5]]
+        self.assertTrue(landing and all(9.6 < n[0] < 10.05 for n in landing))  # the new chord lands with the movement
+        self.assertEqual(len(during(12, 12.6)), 1)
+        self.assertGreaterEqual(len({n[1] for n in during(15, 15.8)}), 4)
+        self.assertLessEqual(len(during(20, 20.6)), 2)
+        self.assertEqual({n[1] % 12 for n in during(33, 34)}, {2, 6, 11, 4, 9})  # the film ends at home, on D6/9
+        middle = piano.plan(EVENTS, LENGTH, "Scene", last=False, lines=LINES)
+        self.assertNotEqual({n[1] % 12 for n in middle if n[0] > 33}, {2, 6, 11, 4, 9})
+
+    def test_same_film_same_music(self):
+        again = piano.accompany(EVENTS, LENGTH, "Scene", lines=LINES, voice=self.voice, voice_rate=24_000)
         np.testing.assert_array_equal(self.part, again)
-        self.assertNotEqual(piano.plan(LINES, LENGTH, "Scene"), piano.plan(LINES, LENGTH, "Other"))
 
-    def test_it_stays_present_under_the_voice(self):
-        second = lambda x, rate, t: db(x[round(t * rate) : round((t + 1) * rate)])  # noqa: E731
+    def test_a_little_softer_under_the_voice_and_never_clipping(self):
         said = db(self.voice[self.voice != 0])
-        under = [second(self.part, 48_000, t) - said for a, b, _ in LINES for t in np.arange(a + 0.3, b - 1, 0.5)]
-        pause = db(self.part[round(9.6 * 48_000) : round(12.4 * 48_000)]) - said
-        self.assertAlmostEqual(np.mean(under), pause - 3.1, delta=2.5)  # 30% softer
-        self.assertGreater(min(under), pause - 9)  # and never gone
-        with_dip = piano.accompany(LINES, LENGTH, "Scene", voice=self.voice, voice_rate=24_000, dip=0.6)
-        self.assertLess(db(with_dip), db(self.part) - 1)
-
-    def test_it_never_covers_the_voice_or_clips(self):
-        inside = np.zeros(len(self.part), bool)
-        for a, b, _ in LINES:
-            inside[round((a + 0.3) * 48_000) : round(b * 48_000)] = True
-        pause = self.part[round(9.6 * 48_000) : round(12.4 * 48_000)]
-        said = db(self.voice[self.voice != 0])
-        self.assertLess(db(self.part[inside]) - said, -14)
-        self.assertLess(db(pause) - said, -10)
+        level = lambda dip: piano.accompany(EVENTS, LENGTH, "Scene", voice=self.voice, voice_rate=24_000, dip=dip)[3 * 48_000 : 4 * 48_000]  # noqa: E731
+        self.assertAlmostEqual(db(level(0.3)) - db(level(0)), 20 * np.log10(0.7), delta=0.3)
+        self.assertLess(db(self.part) - said, -12)
         self.assertLess(np.abs(self.part).max(), 0.5)
 
     def test_consonants_keep_their_band(self):
         power = np.abs(np.fft.rfft(self.part.mean(axis=1))) ** 2
         f = np.fft.rfftfreq(len(self.part), 1 / 48_000)
         self.assertLess(10 * np.log10(power[f > 2_500].sum() / power.sum()), -45)
-
-    def test_phrases_live_in_pauses_and_follow_the_script(self):
-        notes = piano.plan(LINES, LENGTH, "Scene")
-        for t, *_, part in notes:
-            if part == "phrase":
-                self.assertFalse(any(a - 0.3 < t < b for a, b, _ in LINES), t)
-        self.assertTrue(any(9.0 < t < 13.0 for t, *_ in notes))
-        tail = {round(k) % 12 for t, k, *_, part in notes if t > 29 and part == "chord"}
-        self.assertEqual(tail, {2, 6, 11, 4, 9})  # D6/9: the last line resolves
-        open_end = {round(k) % 12 for t, k, *_, part in piano.plan(LINES, LENGTH, "Scene", last=False) if t > 29 and part == "chord"}
-        self.assertNotEqual(tail, open_end)
-        self.assertLess(len(notes), LENGTH * 2)
-
-    def test_no_beat(self):
-        starts = sorted({round(t, 1) for t, *_ in piano.plan(LINES * 1, LENGTH, "Scene")})
-        gaps = np.diff([s for i, s in enumerate(starts) if not i or s - starts[i - 1] > 0.25])
-        self.assertGreater(np.std(gaps) / np.mean(gaps), 0.4)
 
     def test_voices_move_by_small_steps(self):
         for walk in piano.WALKS:
@@ -95,21 +103,51 @@ class JazzPianoTests(unittest.TestCase):
                     self.assertLess(np.mean([min(abs(k - b) for b in before) for k in hand]), 3.1)
 
     def test_scene_chords_and_rests_win(self):
-        notes = piano.plan(LINES, LENGTH, "Scene", busy=[9.5], rests=[(24, 30)])
-        self.assertFalse([t for t, *_ in notes if 8.95 < t < 10.9 or 22.85 < t < 30.2])
-        part = piano.accompany(LINES, LENGTH, "Scene", rests=[(24, 30)], voice=self.voice, voice_rate=24_000)
+        notes = piano.plan(EVENTS, LENGTH, "Scene", busy=[0.8], rests=[(14, 21)])
+        self.assertFalse([n for n in notes if n[0] < 1.6 or 13.3 < n[0] < 21])
+        part = piano.accompany(EVENTS, LENGTH, "Scene", rests=[(24, 30)], voice=self.voice, voice_rate=24_000)
         self.assertFalse(part[24 * 48_000 : 30 * 48_000].any())
 
     def test_score_uses_it_only_when_asked_and_never_in_a_demonstration(self):
         score, folder = film_tools.Score(LENGTH), Path("missing")
-        self.assertIsNotNone(score.accompaniment(LINES, "Scene", folder))
-        self.assertIsNone(score.accompaniment([], "Scene", folder))
+        self.assertIsNotNone(score.accompaniment(EVENTS, LINES, "Scene", folder))
+        self.assertIsNone(score.accompaniment([], LINES, "Scene", folder))
         for off in ({"accompaniment": "none"}, {"music": "none"}):
             with patch.dict(film_tools.SOUND, off):
-                self.assertIsNone(score.accompaniment(LINES, "Scene", folder))
-        self.assertIsNone(beats.music().accompaniment(LINES, "HearingBeats", folder))
+                self.assertIsNone(score.accompaniment(EVENTS, LINES, "Scene", folder))
+        self.assertIsNone(beats.music().accompaniment(EVENTS, LINES, "HearingBeats", folder))
         score.harmony(2.0, (50, 57, 64))
         self.assertEqual((score.events, score.demonstration), ([2.0], False))
+
+
+class WatchingTests(unittest.TestCase):
+    def test_a_chapter_notes_what_it_shows(self):
+        import manim as m
+
+        class Watched(film_tools.Chapter):
+            def setup(self):
+                self.keys, self.length, self.score, self.shown, self.plays = {}, 12, film_tools.Score(12), [], 0
+
+            def construct(self):
+                dots = m.VGroup(*[m.Dot([i, 0, 0]) for i in range(3)])
+                box, word = m.Square(1.0), film_tools.words("label", 20)
+                self.go(0.5, 2, m.LaggedStart(*[m.FadeIn(d) for d in dots], lag_ratio=0.5))
+                self.go(3, 1, m.FadeIn(box), m.FadeIn(word))
+                self.go(4.5, 1, box.animate.scale(2))
+                self.go(6, 1, box.animate.shift(2 * m.UP))
+                self.go(7.5, 0.5, m.Indicate(word))
+                self.play(m.FadeIn(m.Circle()), run_time=0.5, quiet=True)
+                self.go(9, 1, m.FadeOut(dots, box))
+
+        with m.tempconfig({"dry_run": True, "verbosity": "ERROR", "progress_bar": "none", "frame_rate": 15}):
+            scene = Watched()
+            scene.render()
+        self.assertEqual([e["kind"] for e in scene.shown], ["appear"] * 5 + ["grow", "move", "accent", "leave"])
+        for e, start in zip(scene.shown, (0.5, 1.0, 1.5), strict=False):
+            self.assertAlmostEqual(e["start"], start, delta=0.07)
+        self.assertEqual([round(e["x"]) for e in scene.shown[:3]], [0, 1, 2])
+        self.assertTrue(scene.shown[4]["text"])
+        self.assertGreater(scene.shown[6]["rise"], 1)
 
 
 class PaceTests(unittest.TestCase):

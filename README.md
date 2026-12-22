@@ -52,7 +52,7 @@ On a Mac you need macOS 14 or newer and [Homebrew](https://brew.sh), which setup
 - **A way to teach.** Notes on how 3Blue1Brown and the Summer of Math Exposition winners build an explanation.
 - **A voice that sets the pace.** The script is read by a local model and measured. Each animation waits for its words, so you can reword a line without retiming the film.
 - **Eyes on its own work.** Every render comes with a contact sheet, a sound check and a warning when the picture runs late.
-- **A jazz piano.** Soft, original and synthesized. It follows the script, stays gently under the voice and can be turned off.
+- **A jazz piano.** Soft, original and synthesized. It plays what the picture does: a chord lands when a shape arrives, builds as items appear and resolves at the end.
 - **Films to start from.** Five short films, a narrated template and a complete seven-chapter one.
 
 <img src="docs/stills.jpg" alt="Four stills: a timeline of project stages, a review queue, a loop of documents, and a control chart." width="760">

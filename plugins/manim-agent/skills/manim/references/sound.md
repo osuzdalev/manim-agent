@@ -1,15 +1,34 @@
 # Sound that explains
 
-Keep the voice in front. Two layers of sound serve it: the chords a scene plays for its own events, and a soft jazz piano that accompanies the explanation. **No drums, percussion, click tracks, recurring pulse, loops or driving rhythm.** If the subject itself is sound, isolate that demonstration and label it.
+Keep the voice in front, and give every sound a reason in the picture. **No drums, percussion, click tracks, recurring pulse, loops or driving rhythm, and no music that only fills a silence.** If the subject itself is sound, isolate that demonstration and label it.
 
-## The jazz piano
+## The jazz piano plays the picture
 
-It is on by default, as the owner's choice. `Score.play` adds it by itself, from the cue sheet, so a scene needs no code for it.
+It is on by default. A `Chapter` notes each animation as it plays: what kind it is, when it really starts and lands, where it is and how large. At the end of the scene, [jazz_piano.py](../assets/films/jazz_piano.py) turns that list into music. **A note sounds only when something visible happens.** While the picture holds still, the last chord rings out.
 
-- **It follows the script.** A warm voicing lands in the breath before a sentence, not on a beat. Inner notes keep a long sentence company. In a pause of 1.5 seconds or more, a few single notes answer. After a question the harmony stays suspended, and the next line releases it. The last line of the last scene moves from the dominant to a D6/9. Earlier scenes end open.
-- **It stays with the voice.** It plays about 15 dB below the voice in the pauses and only 30% softer while the narrator speaks. New notes keep the harmony sounding under a long sentence, and a slow leveller fills the hole a fading chord would leave. The owner of the default found that a piano which vanishes under speech is more distracting than one that stays. Nothing it plays has a partial above 2.2 kHz, so consonants keep their band.
-- **It is original and repeatable.** [jazz_piano.py](../assets/films/jazz_piano.py) synthesizes every note. The name of the scene chooses among a few chord sequences and all small variations, so a scene always sounds the same. No tune, sample or recording is used. Voicings are rootless sevenths, ninths and thirteenths in D, the key of the event chords, and each moves as little as possible from the one before.
-- **It gives way.** It plays nothing around a chord the scene asks for. `score.rest(start, end)` silences it for a stretch. A bracketed caption line does the same. A scene that adds its own waveform with `score.mix` is taken for a demonstration of sound and gets no piano at all.
+| On screen | In the piano |
+| --- | --- |
+| A shape appears | A new chord, as the eye catches it |
+| Items arrive one by one | The chord is built from them, one rising note for each |
+| A label or tick joins | One or two notes added to the chord that is already there |
+| Something moves or turns into something else | It leaves on the old chord, steps along with the movement and lands on a new one |
+| It grows, or shrinks | The same, landing higher, or lower |
+| One picture replaces another | The harmony changes with it |
+| Something is pointed at | A single high note |
+| Something leaves | Two falling notes |
+| The viewer is asked something | The next event gets a suspended chord. The one after releases it |
+| The scene, or the film, ends | An open chord, or home on a D6/9 |
+
+A sound comes from the side of the screen where it happens. Larger events move the harmony on, small ones colour it. Everything is synthesized from rootless jazz voicings in D, each close to the one before, with nothing above 2.2 kHz so consonants stay clear. The same film always sounds the same.
+
+So the way to improve the music is to improve the animation. Check these:
+
+- **An updater is invisible to it.** For a counter, a growing pile or a moving crowd, call `self.mark(t1, t2, t3, x=-4)` with the moments that matter, or `kind="accent"`, `"leave"` and so on, and play the tracker with `self.go(..., quiet=True)`.
+- **Housekeeping can stay unheard.** Use `quiet=True` for a change that the viewer is not meant to notice.
+- **Too many notes means too many things happen.** Join them in one `go`, or drop some.
+- **`score.rest(start, end)`** keeps a stretch silent for thought. A scene's own `score.harmony` always wins at its moment. A scene that adds a waveform with `score.mix` is a demonstration of sound and gets no piano.
+
+The level is about 15 dB below the voice, and 30% softer while the narrator speaks. It should stay audible under speech.
 
 ```toml
 [sound]
@@ -20,7 +39,7 @@ accompaniment_dip = 0.3           # 30% softer while the narrator speaks
 
 `music = "none"` removes both layers. Change the level by 2 or 3 dB at a time. If a passage needs concentration, call `score.rest`. You cannot hear the result, so say that the user has to judge it, and offer the settings.
 
-Sanderson keeps the explanation itself free of music in the linear algebra and calculus series, and plays it 27–34 dB under the voice in others ([measured](transcript-study.md)). The default follows the second practice, and is more present.
+Sanderson keeps the explanation itself free of music in the linear algebra and calculus series, and plays it 27–34 dB under the voice in others ([measured](transcript-study.md)). The default is more present than either, and earns it by following the picture.
 
 ## Listen to the references
 

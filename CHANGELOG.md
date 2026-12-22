@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- The jazz piano now plays the picture instead of the pauses. A chord lands when a shape arrives, builds as items appear, moves with a movement and resolves at the end. A still picture gets no notes.
+- `self.mark` tells it what an updater does, and `quiet=True` keeps an animation unheard.
+
 ## 0.4.0
 
 - Two modes, recorded in `film.toml`. `faithful` retells one piece for the ear and the eye, keeping its points, order, punchlines and figures. `melting-pot` builds one argument from many sources.

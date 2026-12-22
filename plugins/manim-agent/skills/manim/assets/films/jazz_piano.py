@@ -1,8 +1,8 @@
-"""A soft jazz piano that accompanies an explanation. Original, synthesized, the same every time.
+"""A soft jazz piano that plays what the picture does. Original, synthesized, the same every time.
 
-It reads the cue sheet, not a clock. Chords change where a sentence begins, a short phrase
-may answer in a real pause, a question hangs on a suspended dominant and the last line
-resolves. There is no beat, no loop and no quoted tune. Only NumPy is needed.
+No note sounds unless something on screen appears, leaves, moves, changes or is pointed at.
+The kind of event chooses the gesture, its place chooses the side, and a larger event moves
+the harmony on. Between events the last chord simply rings. Only NumPy is needed.
 """
 
 import hashlib
@@ -25,7 +25,7 @@ CHORDS = {
     "vi": (11, (2, 9, 1, 6)),  # Bm9
 }
 WALKS = (("I", "vi", "ii", "IV", "iii", "vi", "IV", "ii"), ("I", "IV", "iii", "vi", "ii", "IV", "vi", "ii"), ("I", "iii", "IV", "ii", "vi", "IV", "ii", "iii"))
-SCALE = (2, 4, 6, 9, 11)  # phrases use the D pentatonic, which every chord above accepts
+KINDS = ("appear", "leave", "move", "grow", "shrink", "run", "change", "accent")
 
 
 def ease(x):
@@ -84,86 +84,126 @@ def voicing(chord, before, low=53, high=75, voices=4):
     return tuple(best[1])
 
 
-def plan(lines, duration, name="", last=True, busy=(), rests=()):
-    """Notes as (start, midi, seconds, touch, part), from [start, end, text] lines.
+def arrival(kind, start, end):
+    """When the eye notices it: a little into a fade, and just before a movement has settled."""
+    span = end - start
+    return end - min(0.12 * span, 0.2) if kind in ("move", "grow", "shrink", "run") else start + min(0.25 * span, 0.5)
 
-    part is "chord" or "phrase". busy holds the onsets of the scene's own chords, which always
-    win. rests holds (start, end) stretches that must stay silent.
+
+def gestures(events):
+    """Join what happens in one play call. Items that land one after another stay separate onsets."""
+    groups = {}
+    for e in events:
+        groups.setdefault(e["play"], []).append(e)
+    for play in sorted(groups):
+        items = groups[play]
+        kinds = {k: [e for e in items if e["kind"] == k] for k in KINDS}
+        turn = bool(kinds["leave"]) and bool(kinds["appear"])
+        weight = lambda k: sum(e["size"] for e in kinds[k])  # noqa: E731 - the largest thing that moves decides
+        moving = [e for k in sorted(("shrink", "grow", "move", "run"), key=weight, reverse=True) for e in kinds[k]]
+        lead = moving or kinds["appear"] or kinds["leave"] or kinds["accent"] or kinds["change"]
+        yield {"items": sorted(lead, key=lambda e: e["start"]), "kind": lead[0]["kind"], "turn": turn, "size": sum(e["size"] for e in lead),
+               "text": all(e["text"] for e in lead), "x": float(np.mean([e["x"] for e in lead]))}  # fmt: skip
+
+
+def plan(events, duration, name="", last=True, lines=(), busy=(), rests=()):
+    """Notes as (start, midi, seconds, touch, x, why) for the visual events of one scene.
+
+    busy holds the onsets of the scene's own chords, which always win. rests holds
+    (start, end) stretches that must stay silent. why names the event behind each note.
     """
     rng = np.random.default_rng(int.from_bytes(hashlib.sha256(name.encode()).digest()[:8], "big"))
+    walk, notes, changes = WALKS[rng.integers(len(WALKS))], [], []
+    hand, now, step, latest, asked = None, "I", 0, -9.0, False
+    asks = [(a, b) for a, b, text in lines if text.rstrip(" \"'”’)").endswith("?")]
     rests = [*rests, *[(a, b) for a, b, text in lines if text.lstrip().startswith("[")]]
-    lines = [x for x in lines if not x[2].lstrip().startswith("[")]
-    if not lines:
-        return []
-    walk, notes, hand, step = WALKS[rng.integers(len(WALKS))], [], None, 0
-    high = 76
 
-    def free(t, tail=0.0):
-        near = any(b - 0.6 < t < b + 1.5 for b in busy)
-        return 0 <= t < duration - 0.3 and not near and not any(a - 1.2 < t + tail and t < b + 0.3 for a, b in rests)
+    def add(t, key, touch, x, why):
+        own = any(-0.35 < t - b < 0.9 for b in busy)
+        if 0 <= t < duration - 0.1 and not own and not any(a - 0.8 < t < b for a, b in rests):
+            notes.append([t, int(key), touch * rng.uniform(0.9, 1.0), x, why])
 
-    def chord(t, which, seconds, touch, voices=4, root=False):
-        nonlocal hand
-        if not free(t):
-            return
-        hand = voicing(which, hand, voices=voices)
-        keys = [38 + (CHORDS[which][0] - 2) % 12] if root else []
-        for k in (*keys, *hand):
-            hold = min(seconds, 2.2) if k < 53 and i < len(lines) - 1 else seconds  # a bass note leaves before the deep voice needs its place
-            notes.append((t, k, min(hold, duration - t), touch * rng.uniform(0.86, 1.0), "chord"))
-            t += rng.uniform(0.012, 0.042)  # a hand is never perfectly together
+    def turn_to(t, shift=0, which=None):
+        """Move the harmony on, with the smallest movement of the hand."""
+        nonlocal hand, now, step, asked
+        if which is None:
+            asking = any(a <= t <= b + 0.6 for a, b in asks)
+            which = "sus" if asking and not asked else "I" if asked and not asking else walk[step % len(walk)]
+            step, asked = step + (which not in ("sus",)), asking
+        now = which
+        hand = voicing(which, hand, 53 + shift, 75 + shift)
+        changes.append(t)
 
-    for i, (start, end, text) in enumerate(lines):
-        before = start - (lines[i - 1][1] if i else 0)
-        after = (lines[i + 1][0] if i + 1 < len(lines) else duration) - end
-        asks, final = text.rstrip(" \"'”’)").endswith("?"), i == len(lines) - 1
-        came_from_question = i and lines[i - 1][2].rstrip(" \"'”’)").endswith("?")
-        if asks:
-            now = "sus"
-        elif final and i:
-            now = "V" if last else "ii"
-        elif came_from_question:
-            now = "I" if step % 2 else "vi"
+    def strike(t, keys, touch, x, why):
+        for k in keys:  # a hand is never perfectly together
+            add(t, k, touch, x, why)
+            t += rng.uniform(0.010, 0.034)
+
+    moments = list(gestures(events))
+    for i, g in enumerate(moments):
+        items, kind, x, final = g["items"], g["kind"], g["x"], i == len(moments) - 1
+        slow = [e for e in items if e.get("drawn") and e["end"] - e["start"] > 1.2]
+        if kind == "appear" and slow:  # a long line being drawn is a movement
+            items, kind = slow, "run"
+        first = arrival(kind, items[0]["start"], items[0]["end"])
+        onsets = sorted({round(arrival(kind, e["start"], e["end"]), 2) for e in items})
+        small = g["text"] and g["size"] < 0.05 or g["size"] < 0.012
+        if hand is None:
+            turn_to(max(0, first), which="I")
+        if final and kind == "leave":  # the curtain: home at the end of the film, open before another scene
+            turn_to(first, which="I6" if last else "IV")
+            strike(first, [38, *hand] if last else hand, 0.6, 0, "the scene ends")
+        elif kind == "leave":  # what goes away falls, quietly
+            strike(first, [hand[2]], 0.36, x, "leave")
+            add(first + 0.17, hand[0], 0.32, x, "leave")
+        elif kind in ("move", "grow", "shrink", "run"):
+            # Leave on the old chord, step along with the movement, land on a new one.
+            start, end = min(e["start"] for e in items), max(e["end"] for e in items)
+            land = arrival(kind, start, end)
+            before = hand
+            if start + 0.12 - latest > 0.25:
+                strike(start + 0.12, before[:2] if small else before[:3], 0.44, items[0]["x"], kind)
+            rise = {"grow": 1, "shrink": -1}.get(kind, np.sign(items[0].get("rise", 0)))
+            turn_to(land, shift=int(3 * rise))
+            steps = min(int((land - start - 0.5) / 0.42), 4)
+            path = sorted({*before, *hand}, reverse=rise < 0)
+            for n in range(steps):
+                u = (n + 1) / (steps + 1)
+                when = u if kind == "run" else 0.5 + np.sign(u - 0.5) * 0.5 * abs(2 * u - 1) ** 0.72  # the ease of the picture
+                add(start + when * (land - start), path[min(int(u * len(path)), len(path) - 1)], 0.36, x, kind)
+            strike(land, hand[:3] if small else hand, 0.62, items[-1]["x"], f"{kind} arrives")
+            latest = land
+            continue
+        elif kind == "accent":
+            if first - latest > 0.25:
+                add(first, max(hand) + (12 if max(hand) < 70 else 0), 0.4, x, "accent")
+        elif kind == "change":
+            strike(first, hand[1:3], 0.38, x, "change")
+        elif len(onsets) > 1:  # things arriving one by one: the chord is built from them
+            if not small or g["turn"]:
+                turn_to(onsets[0])
+            keys = sorted({*hand, *[k + 12 for k in hand if k + 12 <= 84]})  # upwards, whatever the count
+            picked = onsets if len(onsets) <= len(keys) else [onsets[round(q)] for q in np.linspace(0, len(onsets) - 1, len(keys))]
+            for t, k in zip(picked, keys, strict=False):
+                near = min(items, key=lambda e: abs(arrival(kind, e["start"], e["end"]) - t))
+                add(t, k, 0.5, near["x"], "appear, one by one")
+            latest = picked[-1]
+            continue
+        elif small and not g["turn"]:  # a label or a tick joins the chord that is already there
+            free = [k for k in (*hand, *[h + 12 for h in hand]) if k > 60 and k not in {n[1] for n in notes[-3:]}] or [max(hand)]
+            first = max(first, min(latest + 0.3, max(e["end"] for e in items)))  # after a bigger event, not lost in it
+            if first - latest > 0.1:
+                strike(first, free[: 1 + (len(items) > 1)], 0.44, x, "appear, small")
         else:
-            now, step = walk[step % len(walk)], step + 1
-        # The chord lands in the breath before the sentence, so its attack covers no first word.
-        lead = min(0.55 * before, 0.5) if before >= 0.3 else 0
-        chord(max(0.1, start - lead), now, min(end - start + 1.0, 6.5), 0.62, voices=4 if i % 3 else 3, root=before >= 1.6)
-        t, turn = start - lead + rng.uniform(1.9, 2.9), 0
-        while end - t > 0.9:  # keep the harmony sounding under the sentence, never on a beat
-            if free(t) and hand:
-                for k in sorted(rng.choice(hand, 2 + turn % 2, replace=False)):
-                    notes.append((t, int(k), min(5.0, duration - t), rng.uniform(0.42, 0.52), "chord"))
-                    t += rng.uniform(0.015, 0.045)
-            t, turn = t + rng.uniform(1.7, 3.1), turn + 1
-        if final:
-            if after >= 0.8:
-                chord(end + 0.22, "I6" if last else "IV", min(after - 0.25, 7), 0.66, root=True)
-                if after >= 2.4 and last:
-                    for k, wait in ((76, 1.05), (81, 1.75)):
-                        if free(end + wait):
-                            notes.append((end + wait, k, min(3.5, duration - end - wait), 0.34, "phrase"))
-            continue
-        if after < 1.5:
-            continue
-        # A pause with room in it. Answer the line, and finish the phrase before the voice returns.
-        room_left = min(after - 0.75, 4.2)
-        count = int(np.clip(room_left / 0.85, 1, 4))
-        t = end + 0.24
-        if after >= 2.8:  # time to think: the same harmony once more, now in the open, and the phrase over it
-            chord(t, now, after + 0.4, 0.6)
-            t += rng.uniform(0.75, 1.1)
-        for k in range(count):
-            if t > end + room_left:
-                break
-            choices = [p for p in range(69, 86) if p % 12 in SCALE and 0 < abs(p - high) <= 5]
-            up = asks if k == count - 1 else rng.random() < (0.62 if asks else 0.4)
-            side = [p for p in choices if (p > high) == up] or choices
-            high = int(rng.choice(side))
-            if free(t, 0.4):
-                notes.append((t, high, min(2.4, duration - t), rng.uniform(0.5, 0.66), "phrase"))
-            t += rng.uniform(0.6, 1.15)  # speech rhythm, no pulse
-    return sorted(notes)
+            turn_to(first)
+            strike(first, hand, 0.62, x, "transition" if g["turn"] else "appear")
+        latest = first
+    # A note rings until the harmony moves on, then the pedal lifts.
+    out = []
+    for t, key, touch, x, why in sorted(notes):
+        lift = next((c for c in changes if c > t + 0.3), duration)
+        out.append((t, key, float(min(lift - t + 0.35, 7.0, duration - t)), touch, x, why))
+    return out
 
 
 def talking(duration, voice=None, rate=RATE):
@@ -193,28 +233,28 @@ def duck(on, high, low):
     return gain
 
 
-def steady(x, amount=0.85):
+def steady(x, amount=0.6):
     """Hold the piano near one level, so a fading chord does not leave a hole. Real silence stays silent."""
     hop = RATE // 20
     power = np.mean(x[: len(x) // hop * hop].reshape(-1, hop, 2) ** 2, axis=(1, 2))
     window = np.hanning(31)
     level = np.sqrt(np.convolve(np.pad(power, 15, mode="edge"), window / window.sum(), "valid"))
     usual = np.percentile(level[level > level.max() * 0.03], 60)
-    gain = np.clip((usual / np.maximum(level, usual * 0.05)) ** amount, 0.5, 4)
+    gain = np.clip((usual / np.maximum(level, usual * 0.05)) ** amount, 0.5, 2.5)
     return x * np.interp(np.arange(len(x)) / hop, np.arange(len(gain)) + 0.5, gain)[:, None]
 
 
-def accompany(lines, duration, name="", *, last=True, busy=(), rests=(), voice=None, voice_rate=RATE, level=-15.0, dip=0.3):
+def accompany(events, duration, name="", *, lines=(), last=True, busy=(), rests=(), voice=None, voice_rate=RATE, level=-15.0, dip=0.3):
     """The finished stereo part, or None. level is dB relative to the speaking voice, dip how much softer it plays under it."""
-    notes = plan(lines, duration, name, last, busy, rests)
+    notes = plan(events, duration, name, last, lines, busy, rests)
     if not notes:
         return None
     rng = np.random.default_rng(7)
     out = np.zeros((round(duration * RATE), 2))
-    for start, midi, seconds, touch, _ in notes:
+    for start, midi, seconds, touch, x, _ in notes:
         i = round(start * RATE)
         sound = note(midi, seconds, touch, rng)[: len(out) - i]
-        place = np.clip((midi - 60) / 60, -0.3, 0.3)
+        place = np.clip(x / 14, -0.45, 0.45)  # it sounds from where it happens
         out[i : i + len(sound)] += sound[:, None] * np.sqrt([1 - place, 1 + place])
     out = steady(room(out, rng))
     frame = RATE // 10

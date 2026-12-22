@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "manim-agent"
-version = "0.4.0"
+version = "0.5.0"
 description = "Skills and tools that let a coding agent make 3Blue1Brown-style videos with Manim Community Edition"
 readme = "README.md"
 license = "MIT"
