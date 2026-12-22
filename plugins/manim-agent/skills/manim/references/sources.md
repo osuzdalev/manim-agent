@@ -1,6 +1,6 @@
 # Sources and maintenance
 
-Release and documentation check on 20 December 2026. The baseline for the development environment, new projects and CE-compatible examples is **0.22.1**. See [PyPI](https://pypi.org/project/manim/0.22.1/), [GitHub releases](https://github.com/ManimCommunity/manim/releases/latest) and the [patch notes](https://docs.manim.community/en/stable/changelog/0.22.1-changelog.html).
+Release and documentation check on 22 December 2026. The baseline for the development environment, new projects and CE-compatible examples is **0.22.1**. See [PyPI](https://pypi.org/project/manim/0.22.1/), [GitHub releases](https://github.com/ManimCommunity/manim/releases/latest) and the [patch notes](https://docs.manim.community/en/stable/changelog/0.22.1-changelog.html).
 
 For teaching and design, see [3Blue1Brown](3blue1brown.md), the [transcript study](transcript-study.md), [judging commentary](judging.md), [SoME](some.md) and [listening references](sound.md). Models used in the original films include [focal reflection](https://mathworld.wolfram.com/ReflectionProperty.html), [phyllotaxis](https://mathworld.wolfram.com/Phyllotaxis.html), [beats](https://openstax.org/books/university-physics-volume-1/pages/17-6-beats) and [ruled surfaces](https://mathworld.wolfram.com/RuledSurface.html).
 
@@ -20,7 +20,7 @@ Use these entry points, then inspect the installed version's public API or sourc
 
 The earlier [Manim CE skill](https://github.com/adithya-s-k/manim_skill/tree/main/skills/manimce-best-practices) was reviewed for its CE examples, topic routing, and composition workflow. This package's instructions and examples were authored for the current CE release, rather than copying its rule collection. Its blanket Python 3.7+/external FFmpeg prerequisites and older CLI assumptions are not the baseline here.
 
-Maintenance: check release notes; update the starter pin; inspect changes to public APIs, CLI/config, text engines, and renderer behavior; lock dependencies; render all examples supported by the selected engine; review frames; run helper/package tests; record platform and test limits. An upstream adoption should additionally exercise supported OSes and requested renderers in CI.
+Maintenance: check release notes; update the pins in `requirements/`; inspect changes to public APIs, CLI/config, text engines, and renderer behavior; lock dependencies; render all examples supported by the selected engine; review frames; run helper/package tests; record platform and test limits. An upstream adoption should additionally exercise supported OSes and requested renderers in CI.
 
 ## Complex CE examples
 

@@ -35,7 +35,7 @@ Some older names, including `ApplyMethod`, remain available.
 | `Sector(outer_radius=…)` | `Sector(radius=…)`; rings use `AnnularSector(inner_radius, outer_radius)` |
 | `Rotating(m, radians=…)` | `Rotating(m, angle=…)` (default `rate_func=linear`) |
 | `Code(code=…, insert_line_no=…)` | `Code(code_string=…, add_line_numbers=…)` (rewritten API) |
-| `set_camera_orientation(distance=…)` | `focal_distance=` |
+| `set_camera_orientation(distance=…)` | `focal_distance=` (the old name is ignored without an error) |
 | UpdateFromFunc tracers built by hand with `add_points_as_corners` | `TracedPath(point_func, dissipating_time=…)` |
 
 ## Behavioural differences that bite

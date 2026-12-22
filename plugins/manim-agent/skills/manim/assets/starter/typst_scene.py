@@ -1,4 +1,4 @@
-"""Optional starter. Run uv sync --extra typst first."""
+"""A formula without LaTeX. It needs the typst package, which manim-agent setup installs."""
 
 import manim as m
 import numpy as np

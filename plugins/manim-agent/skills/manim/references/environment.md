@@ -4,7 +4,7 @@ The verified baseline is Manim CE 0.22.1 on Python 3.12. CE requires Python 3.11
 
 ## Discover first
 
-`manim-agent doctor` reports what is installed, which voice is ready and what is missing. `manim-agent setup --dry-run` shows what an install or update would change. A metadata check does not replace rendering text, equations and an actual video.
+`manim-agent doctor` renders a short scene with text and a formula, typesets one LaTeX formula if LaTeX is installed, and reports which voice is ready. CE’s own `manim checkhealth` only looks for `manim`, `latex` and `dvisvgm` on the PATH, and stops to ask questions. `manim-agent setup --dry-run` shows what an install or update would change.
 
 | In `~/.manim-agent` | What it is |
 | --- | --- |
@@ -17,10 +17,13 @@ Set `MANIM_AGENT_HOME` to put it elsewhere. `manim-agent uninstall` removes the 
 
 ## Dependencies are task-dependent
 
-- On macOS, current upstream instructions require Cairo and pkg-config for Pycairo builds. Inspect existing dependencies before installing anything. Pango development libraries may be needed when no ManimPango wheel matches the platform. Use current official installation guidance for the actual OS.
+- **Apple silicon.** Every pinned compiled package has an arm64 wheel except Pycairo, which is compiled during setup. That needs `brew install cairo pkg-config` and Apple’s command line tools (`xcode-select --install`). The PyAV and ONNX Runtime wheels need macOS 14 or newer.
+- **Rosetta.** An Intel uv or Python would build an environment that cannot load Homebrew’s arm64 cairo (`incompatible architecture`), so setup asks for an arm64 Python by name. An Intel Homebrew in `/usr/local` does not help. Install the one in `/opt/homebrew`.
+- **Short PATH.** Apps opened from the Dock do not see Homebrew or MacTeX. `manim-agent` adds their usual folders itself. When you call Manim directly and get `No such file or directory: 'latex'`, add `/Library/TeX/texbin` to the PATH.
+- **Linux.** ManimPango and Pycairo are compiled, so the Pango and Cairo headers are needed.
 - `Text` and `MarkupText` use Pango and installed fonts. Query `manimpango.list_fonts()` when a requested font is missing.
-- `MathTex`/`Tex` require a working TeX distribution, dvisvgm, and the packages used by the chosen template. MacTeX puts them in `/Library/TeX/texbin`.
-- `MathTypst`/`Typst` use the `typst` package, which setup installs with its compiler. Typst source is not LaTeX source; do not silently replace an existing TeX pipeline.
+- `MathTex`/`Tex` require a working TeX distribution, dvisvgm, and the packages used by the chosen template. MacTeX has them all, in `/Library/TeX/texbin`. BasicTeX and TinyTeX do not: the default template also needs `sudo tlmgr install standalone luatex85 preview dvisvgm`. For the font templates, see the [full package list](https://docs.manim.community/en/stable/installation/uv.html).
+- `MathTypst`/`Typst` use the `typst` package, which setup installs with its compiler, so formulas work without LaTeX. See [formulas without LaTeX](math-and-text.md). Typst source is not LaTeX source; do not silently replace an existing TeX pipeline.
 - Manim CE uses PyAV for encoding since 0.19; a separate FFmpeg executable is not a blanket requirement for current rendering. External editing or some audio integrations may still need it. The bundled video inspector uses PyAV and Pillow already provided by Manim.
 - OpenGL needs a working graphics context; a headless host may not provide one. Use Cairo for ordinary file renders unless a feature or user calls for OpenGL.
 
@@ -38,7 +41,7 @@ When latest is requested, check the official changelog and published package met
 | `write_to_movie = False` | `format = none` |
 | `save_last_frame` in config | `format = png` (`-s` still works) |
 | `--force_window` | OpenGL `--live-preview` |
-| `--flush_cache` | `manim cache clear`; inspect help and scope first |
+| `--flush_cache` | `manim cache clear scene.py SceneName`, with the same `-q` or `-r`/`--fps` as the render |
 | `--custom_folders` | Individual directory settings |
 | `[ffmpeg]` config section, `ffmpeg_loglevel` | `[media]`, `media_loglevel` |
 | `-f` (open file browser) | `--show_in_file_browser` |

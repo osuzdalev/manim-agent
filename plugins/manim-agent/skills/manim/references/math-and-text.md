@@ -2,7 +2,7 @@
 
 ## Text engines
 
-Use `Text` for prose, `MarkupText` for styled prose, `MathTex` for LaTeX math, and `Tex` for LaTeX text. Do not write formulas as Unicode lookalikes just to bypass a missing math renderer. If TeX is unavailable, repair it or offer Typst when appropriate.
+Use `Text` for prose, `MarkupText` for styled prose, `MathTex` for LaTeX math, and `Tex` for LaTeX text. Do not write formulas as Unicode lookalikes just to bypass a missing math renderer. If TeX is unavailable, repair it or use Typst as described below.
 
 Use raw Python strings for TeX. Build formulas from meaningful parts with separate arguments (`MathTex("x^2", "+", "y^2", "=", "1")`) or deliberate `{{ ... }}` groups (`MathTex(r"{{a}}^2 + {{b}}^2")` gives the parts `a`, `^2 + `, `b`, `^2`). Keep TeX groups syntactically valid when splitting. Inspect the resulting parts when matching or coloring; a glyph's numeric index is not a stable semantic identifier.
 
@@ -20,7 +20,20 @@ For `DecimalMatrix`, pass entry formatting through `element_to_mobject_config`, 
 
 Pango text can use ligatures; character indices need not map to one visible glyph each. Only disable ligatures when character-level manipulation needs it and the writing system permits it. Check the actual rendered script and font. Escape user text used as Pango markup.
 
-Current Typst support is optional. A basic expression is `MathTypst(r"sum_(k=1)^n k = (n(n+1))/2")`. Label/select subexpressions with its own API. `TransformMatchingTex` is specific to TeX; do not assume it understands MathTypst. See the optional starter scene and installed docs for selection syntax.
+**Formulas without LaTeX.** `MathTypst(r"sum_(k=1)^n k = (n(n+1))/2")` uses the Typst compiler that setup installs. Name parts with `{{ }}`: in `eq = MathTypst("{{ a + b : lhs }} = {{ c }}")`, `eq.select("lhs")` is the labelled part and `eq.select(0)` the first unlabelled one. `TransformMatchingTex` is specific to TeX; do not assume it understands MathTypst. See the [Typst starter](../assets/starter/typst_scene.py).
+
+Several classes typeset with LaTeX by default and fail without it (`No such file or directory: 'latex'`). Verified replacements:
+
+| Class | Without LaTeX |
+| --- | --- |
+| `DecimalNumber`, `Integer` | `mob_class=Text` |
+| Axis numbers | `axis_config={"include_numbers": True, "label_constructor": Text}` |
+| `get_axis_labels`, `get_graph_label`, `LabeledDot` | Pass a `Text` or `MathTypst` object instead of a string |
+| `BarChart` | `"label_constructor": Text` in both `x_axis_config` and `y_axis_config` |
+| `BraceLabel` | `label_constructor=MathTypst` |
+| `MathTable` | `Table`, or `element_to_mobject=MathTypst` |
+| `Graph(labels=True)` | `labels={v: Text(str(v), color=BLACK) for v in vertices}` |
+| `Matrix`, `Title` | None. Even the brackets of a `Matrix` are LaTeX |
 
 ## Graphs and geometric meaning
 

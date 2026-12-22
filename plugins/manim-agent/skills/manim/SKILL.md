@@ -9,7 +9,7 @@ Turn a question into a narrated film that a person can understand, watch and edi
 
 ## Before the first film
 
-Run `~/.manim-agent/bin/manim-agent doctor`. If the command is missing, or older than this plugin, run `uv run --no-project --python 3.12 <this skill>/scripts/agent.py setup --dry-run`, show the user the plan, and repeat it with `--yes` once they agree. It installs Manim, a local narrator (about 600 MB, `--no-voice` skips it) and the command into `~/.manim-agent`. LaTeX is the user’s own install and only formulas need it. Details are in [environment](references/environment.md).
+Run `~/.manim-agent/bin/manim-agent doctor`. If the command is missing, or older than this plugin, run `uv run --no-project --python 3.12 <this skill>/scripts/agent.py setup --dry-run`, show the user the plan, and repeat it with `--yes` once they agree. It installs Manim, a local narrator (about 600 MB, `--no-voice` skips it) and the command into `~/.manim-agent`. LaTeX is the user’s own install and only `MathTex` and `Tex` need it. `MathTypst` formulas work without it. Details are in [environment](references/environment.md).
 
 Then run `manim-agent config`. **Those settings are the user’s taste. Follow them**: language, tone, teaching style, fonts, background, voice, music, resolution and output folder. A request in the conversation wins over a setting. To change one film, write the setting in its `film.toml`. Change the user’s `config.toml` only when they ask for a new default.
 
