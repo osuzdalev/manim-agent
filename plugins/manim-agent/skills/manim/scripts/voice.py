@@ -16,6 +16,14 @@ import wave
 from pathlib import Path
 
 RATE = 24_000
+# Silences measured in 21 of 3Blue1Brown's lessons (references/transcript-study.md), in seconds.
+PAUSES = {
+    "run": 0.45,  # the next line finishes the same thought
+    "breath": 0.85,  # between two sentences, and after a question the next line answers at once
+    "name": 1.1,  # before a new term gets its name
+    "turn": 2.0,  # before a new part, or a result to look at
+    "think": 4.0,  # after a question or a task the viewer should really try
+}
 
 
 def read_script(path):
@@ -26,9 +34,10 @@ def read_script(path):
         lines, seen = [], set()
         for line in chapter.get("line", []):
             key, text = line.get("key"), line.get("text", "").strip()
-            pause = line.get("pause", 0.5)
+            pause = line.get("pause", PAUSES["breath"] if lines else 0.6)
+            pause = PAUSES.get(pause, -1) if isinstance(pause, str) else pause
             if not key or key in seen or not text or not 0 <= pause < 60:
-                raise ValueError(f"{chapter.get('scene')}: every line needs a unique key, some text and a pause")
+                raise ValueError(f"{chapter.get('scene')}: every line needs a unique key and some text. A pause is seconds or one of {', '.join(PAUSES)}")
             seen.add(key)
             lines.append((key, float(pause), text, line.get("say", text)))
         if not str(chapter.get("scene", "")).isidentifier() or not lines:
@@ -37,6 +46,27 @@ def read_script(path):
     if not chapters or len({c[0] for c in chapters}) != len(chapters):
         raise ValueError("script.toml needs chapters with different scene names")
     return chapters
+
+
+def pace(words, line_seconds, silence, total, chapters):
+    """What the measured film feels like next to the lessons it learns from. Advice, never an error."""
+    notes = []
+    if not words or not total:
+        return notes
+    rate, still = words / total * 60, silence / total
+    notes.append(f"Pace: {words / line_seconds * 60:.0f} words a minute in the lines, {rate:.0f} with pauses, {still:.0%} silence between lines")
+    if rate > 175:
+        notes.append("  dense: faster than Sanderson with a deeper, slower voice. Cut words or lengthen pauses")
+    if still < 0.08 and words > 60:
+        notes.append("  breathless: leave a breath between lines, and one real pause for the hardest step")
+    lines = [line for _, _, group in chapters for line in group]
+    for (key, _, text, _), after in zip(lines, [x[1] for x in lines[1:]] + [9], strict=True):
+        longest = max(len(re.findall(r"[\w'’]+", x)) for x in re.split(r"(?<=[.!?])\s", text))
+        if longest > 45:
+            notes.append(f"  {key}: a sentence of {longest} words. Only one in fifteen of his is that long")
+        if re.search(r"\b(pause|take a moment|have a guess|can you see|try it)\b", text, re.I) and after < 2:
+            notes.append(f'  {key}: this gives the viewer a task and no time for it. Try pause = "think" on the next line')
+    return notes
 
 
 def by_command(template, text, speed):
@@ -97,8 +127,9 @@ def build(project, settings, models, read=None):
     cache = work / "lines"
     cache.mkdir(parents=True, exist_ok=True)
     identity = json.dumps([voice[k] for k in ("engine", "name", "speed", "command")])
-    total, used = 0.0, set()
-    for scene, tail, lines in read_script(project / "script.toml"):
+    total, used, words, spoken_seconds = 0.0, set(), 0, 0.0
+    chapters = read_script(project / "script.toml")
+    for scene, tail, lines in chapters:
         t, cues, keys, track = 0.0, [], {}, bytearray()
         for key, pause, text, spoken in lines:
             path = cache / (hashlib.sha256((identity + spoken).encode()).hexdigest()[:24] + ".pcm")
@@ -111,6 +142,8 @@ def build(project, settings, models, read=None):
             track.extend(pcm)
             t = round(start + len(pcm) / 2 / RATE + 0.01, 2)
             cues.append([start, t, text])
+            words += len(re.findall(r"[\w'’]+", text))
+            spoken_seconds += len(pcm) / 2 / RATE
             keys[key] = [start, t]
         duration = round(t + max(tail, 0.2), 1)
         track.extend(b"\0\0" * (round(duration * RATE) - len(track) // 2))
@@ -128,6 +161,8 @@ def build(project, settings, models, read=None):
     for stale in set(cache.glob("*.pcm")) - used:
         stale.unlink()
     print(f"Total {total:.1f} s")
+    if voice["engine"] != "none":
+        print("\n".join(pace(words, spoken_seconds, total - spoken_seconds, total, chapters)))
 
 
 if __name__ == "__main__":

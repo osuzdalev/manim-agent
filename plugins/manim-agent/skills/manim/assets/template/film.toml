@@ -1,5 +1,6 @@
 title = "Why odd numbers make squares"
 file = "film.py"
+mode = "melting-pot"
 scenes = ["TheGuess", "TheCorner"]
 
 # Change a setting for this film only, for example:

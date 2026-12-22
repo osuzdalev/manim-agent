@@ -28,3 +28,4 @@ Please keep these rules:
 - Drafts stay in a project's `.work`. Only `finish` writes to the output folder.
 - Taste belongs in `config.toml`. Do not hard-code a voice, font or tone.
 - Do not copy footage, scripts, voices or music from the creators we study.
+- Never commit a captured source, its images or a film made from someone else's text. They stay in the project folder.

@@ -1,5 +1,7 @@
 title = "When code stops being the bottleneck"
 file = "film.py"
+# It explains an article in its own order, with invented numbers. For a film that follows a text, use --mode faithful.
+mode = "melting-pot"
 scenes = ["WhereTheTimeGoes", "TheQueue", "OneFileAtATime", "RedToGreen", "ThePersonAtTheGate", "ThreeSigma", "WhereToStart"]
 
 [style]

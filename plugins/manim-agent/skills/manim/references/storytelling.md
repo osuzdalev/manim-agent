@@ -1,5 +1,7 @@
 # Design a lesson someone can reconstruct
 
+This guide is for the melting-pot mode, where you choose the argument. In a [faithful film](modes.md) the author already has, and only the section on motion and the three review passes apply.
+
 Use this for any explanation, from a fifteen-second visual proof to a narrated chapter. For a small edit, make the decisions mentally. For a longer piece, sketch the central question and a timed sequence, then build it. Do not make the user fill in a form.
 
 ## Start with the learner
@@ -27,6 +29,21 @@ Read the [judges’ reasons and scene-level applications](judging.md) for all 15
 | A spatial relationship | How can straight pieces make a curved waist? | Freeze the straight piece and look along the axis. | Use the resulting planar triangle to predict the radius at a new height. |
 
 These are alternative structures. A definition can come early when it is familiar or intriguing. Separate *saying the name* from *requiring the formal meaning*. If the viewer has to accept a symbol or a trick on trust, give it a job in a visible example.
+
+### The order inside one topic
+
+[Measured across 24 lessons](transcript-study.md), Sanderson's usual order is stable enough to start from:
+
+1. A case with real numbers, within the first 45 seconds.
+2. What to watch in it, and what stays the same.
+3. A second case that differs in one way, or the tempting wrong answer.
+4. The name, once the thing has been seen. Usually after a minute.
+5. The general rule, in words.
+6. The formula, as a record of what was seen.
+7. A boundary case, or an admission of what was simplified.
+8. The opening picture again, and one thing to try.
+
+Recap only the one idea the next step needs, and do it at the start.
 
 ## Write the motion and the words together
 

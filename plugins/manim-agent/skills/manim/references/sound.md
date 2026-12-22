@@ -1,6 +1,26 @@
 # Sound that explains
 
-Use this studio preference by default. Keep the voice in front. Leave room for thought. Use gentle event sounds, silence and, when it helps, a quiet introduction. **No drums, percussion, click tracks, recurring pulse, rhythmic accompaniment or energetic background loops.** A sequence of pitches must be timed to the concept. If the subject itself is periodic sound, isolate that demonstration and label it. Never add a backing beat.
+Keep the voice in front. Two layers of sound serve it: the chords a scene plays for its own events, and a soft jazz piano that accompanies the explanation. **No drums, percussion, click tracks, recurring pulse, loops or driving rhythm.** If the subject itself is sound, isolate that demonstration and label it.
+
+## The jazz piano
+
+It is on by default, as the owner's choice. `Score.play` adds it by itself, from the cue sheet, so a scene needs no code for it.
+
+- **It follows the script.** A warm voicing lands in the breath before a sentence, not on a beat. A long sentence may get two inner notes. In a pause of 1.5 seconds or more, a few single notes answer. After a question the harmony stays suspended, and the next line releases it. The last line of the last scene moves from the dominant to a D6/9. Earlier scenes end open.
+- **It leaves room.** The piano drops before each word arrives and comes back slowly. Measured on two films, it sits about 31 dB below the voice while the narrator speaks and 13 dB below in the pauses. Nothing it plays has a partial above 2.2 kHz, so consonants keep their band.
+- **It is original and repeatable.** [jazz_piano.py](../assets/films/jazz_piano.py) synthesizes every note. The name of the scene chooses among a few chord sequences and all small variations, so a scene always sounds the same. No tune, sample or recording is used. Voicings are rootless sevenths, ninths and thirteenths in D, the key of the event chords, and each moves as little as possible from the one before.
+- **It gives way.** It plays nothing around a chord the scene asks for. `score.rest(start, end)` silences it for a stretch. A bracketed caption line does the same. A scene that adds its own waveform with `score.mix` is taken for a demonstration of sound and gets no piano at all.
+
+```toml
+[sound]
+accompaniment = "jazz piano"      # "none" keeps only the scene's own chords
+accompaniment_level = -13         # in the pauses, dB relative to the voice
+accompaniment_under_voice = -25   # while the narrator speaks. Decaying notes end up lower
+```
+
+`music = "none"` removes both layers. Raise or lower the two levels together, by 3 or 4 dB at a time. If a passage needs concentration, call `score.rest`. You cannot hear the result, so say that the user has to judge it, and offer the settings.
+
+Sanderson keeps the explanation itself free of music in the linear algebra and calculus series, and plays it 27–34 dB under the voice in others ([measured](transcript-study.md)). The default follows the second practice.
 
 ## Listen to the references
 
@@ -30,8 +50,8 @@ Call `score.growing_chord(times, pitches)` with one onset in seconds and one new
 
 - A project needs no network service or model for the instrumental render. Put a synchronized recording in `voice/<SceneClass>.wav` beside the scene, mono 16-bit PCM, preferably 24 or 48 kHz. Include leading and interior silence. The helper uses this track when present and rejects a recording longer than the cue sheet. It never records the user.
 - Set `FILM_AUDIO=score` for the instrumental or demonstration-only track, or `FILM_AUDIO=0` for a completely silent render. The separate subtitle file is retained. In PowerShell, set the variable with `$env:FILM_AUDIO = "score"` for the current process.
-- Normalize and edit a recording before the mix. Start very quietly under the voice. Listen on speakers and headphones when available. Duck or remove a cue that covers consonants or a crucial step. For dense lessons, silence is often the best accompaniment.
-- Check the export, including the first syllable, a quiet gap, every important onset, the loudest chord, mono compatibility and the tail. Compare the decoded audio with the video clock. Meter readings flag possible faults. They do not prove intelligibility, absence of distraction or a good musical choice.
+- Normalize and edit a recording before the mix. Start very quietly under the voice. Listen on speakers and headphones when available. Duck or remove a cue that covers consonants or a crucial step.
+- Check the export, including the first syllable, a quiet gap, every important onset, the loudest chord, mono compatibility and the tail. Compare the decoded audio with the video clock. For dense lessons, more silence is often better: rest the piano there. Meter readings flag possible faults. They do not prove intelligibility, absence of distraction or a good musical choice.
 
 For an original narration, follow [the writing and timing guide](narration.md). Respect the user’s recording and voice preferences. Do not use paid services, upload recordings or imitate a particular speaker without an appropriate request.
 
