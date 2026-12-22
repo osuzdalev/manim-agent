@@ -1,6 +1,6 @@
 ---
 name: manim
-description: Create, improve, render and review mathematical or scientific explainer videos with Manim Community Edition. Use for 3Blue1Brown-inspired visual explanations, Summer of Math Exposition (SoME) storytelling, animating an article faithfully or explaining a topic from many sources, geometry, derivations, graphs, algorithms, probability, simulations, 3D, narration timing, monster voice effects and sound that follows the mathematics. Includes editable CE projects, original short films, and video and audio diagnostics.
+description: Create, improve, render and review mathematical or scientific explainer videos with Manim Community Edition. Use for 3Blue1Brown-inspired visual explanations, Summer of Math Exposition (SoME) storytelling, turning an article into a film or explaining a topic from many sources, geometry, derivations, graphs, algorithms, probability, simulations, 3D, narration timing, monster voice effects and sound that follows the mathematics. Includes editable CE projects, original short films, and video and audio diagnostics.
 ---
 
 # Manim Agent
@@ -15,10 +15,10 @@ Then run `manim-agent config`. **Those settings are the user’s taste. Follow t
 
 ## Choose the mode first
 
-- **Faithful.** The user gives one structured piece and wants it animated: "animate this article", "turn this into a video". Nothing is added, removed, reworded or reordered. Its own figures are rebuilt in Manim. Only the appearance changes.
+- **Faithful.** The user gives one structured piece and wants it as a film: "animate this article", "turn this into a video". Keep its points, their order, its punchlines and its own figures. Retell it for the ear and the eye. Never read it aloud, and add no data or conclusions of your own.
 - **Melting pot.** The user gives several sources, or a question or topic. You find the one question, order the claims by what depends on what, and teach it.
 
-Ask only when one piece comes with a request that could mean either. Say which mode you chose. Pass it to `new`, which records it in `film.toml`, and follow [the guide to the two modes](references/modes.md). `manim-agent check` compares a film with its sources, and a final render waits until it passes.
+Say which mode you chose. Pass it to `new`, which records it in `film.toml`, and follow [the guide to the two modes](references/modes.md). `manim-agent check` shows which points of a faithful film are told, and traces a melting pot’s claims to their sources.
 
 ```sh
 manim-agent new playbook --mode faithful --source https://example.org/article      # --section "Heading" for one part
@@ -30,7 +30,7 @@ manim-agent new tides --mode melting-pot --source URL --source notes.md         
 ```sh
 manim-agent new why-squares --mode melting-pot --title "Why odd numbers make squares"   # prints the project folder
 manim-agent look playbook                  # faithful: the source's images and animations, to open
-manim-agent check playbook                 # omissions, additions, order, visuals, untraced claims
+manim-agent check playbook                 # points told and in what order, or untraced claims
 manim-agent voice why-squares              # reads script.toml, measures it, prints when each line starts
 manim-agent render why-squares             # 480p drafts of every scene, side by side
 manim-agent render why-squares TheCorner   # only one scene
@@ -38,7 +38,7 @@ manim-agent render why-squares --final     # full quality
 manim-agent finish why-squares             # one MP4 and SRT in the output folder, drafts deleted
 ```
 
-1. **Write the script first.** `script.toml` holds one chapter per scene and one line per thought. Give each line a key. A faithful script is drafted for you from the source. Pauses have names (`name`, `turn`, `think`) measured in 3Blue1Brown's lessons. The voice is measured too, so nothing has to be guessed or stretched.
+1. **Write the script first.** `script.toml` holds one chapter per scene and one line per thought. Give each line a key. For a faithful film, fill in `outline.toml` before it. Pauses have names (`name`, `turn`, `think`) measured in 3Blue1Brown's lessons. The voice is measured too, so nothing has to be guessed or stretched.
 2. **Time the picture to the words.** In `film.py`, subclass `Chapter` and place each animation with `self.go(self.at("key", 0.4), 0.8, ...)`: 40% of the way through that line, for 0.8 seconds. Rewording a line moves its animations with it. `self.play` overrides the `run_time` of the animations inside it, so put a quick fade and a slow move in separate `go` calls.
 3. **Look at your drafts.** `render` prints a contact sheet for each scene. Open every one. Fix overlaps, text that leaves its box, empty stretches and `LATE` messages, then render those scenes again.
 4. **Finish.** `finish` refuses a scene that changed after its final render. Watch or sample the finished file, then give the user its path.
@@ -49,7 +49,7 @@ In someone’s existing Manim project, keep its interpreter, layout and pins, an
 
 ## Teach through the picture
 
-In a faithful film the author has already made these choices. Use this section for the melting pot.
+In a faithful film the author has already chosen the question, the examples and the order. Use this section for how to show and say them.
 
 Use 3Blue1Brown as the primary teaching and visual reference. Start with [how to build an explanation](references/storytelling.md) for a new explainer. For the specific reasons behind the SoME selections, see [Sanderson’s judging commentary](references/judging.md). For individual techniques, consult the [3Blue1Brown viewing guide](references/3blue1brown.md) first, then [18 selections from six SoME editions](references/some.md). Study methods and create original scripts, imagery and sound.
 

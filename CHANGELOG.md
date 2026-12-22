@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- Two modes, recorded in `film.toml`. `faithful` animates one piece as it stands, `melting-pot` builds one argument from many sources.
-- `new --mode faithful --source` captures a page in reading order and drafts a script that already reads all of it. `look` turns its images and animations into pictures to open.
-- `check` reports omissions, additions, reordering, unconverted visuals and untraced claims. A final render waits until it passes.
+- Two modes, recorded in `film.toml`. `faithful` retells one piece for the ear and the eye, keeping its points, order, punchlines and figures. `melting-pot` builds one argument from many sources.
+- `new --source` captures a page in reading order, and `look` turns its images and animations into pictures to open. A faithful film starts from an outline of the source's points.
+- `check` shows which points a faithful film tells. For a melting pot it traces every claim, and a final render waits until none is loose.
 - A soft, synthesized jazz piano accompanies the narration by default. Set `accompaniment = "none"` under `[sound]` to turn it off.
+- Setup checks its requirements before changing anything, always builds for Apple silicon on an M-series Mac, and proves itself with a real render. `doctor` does the same.
 - Pauses have names, with lengths measured in the sound of 21 lessons. A line without a pause now gets 0.85 seconds instead of 0.5. `voice` prints the pace.
 
 ## 0.3.0

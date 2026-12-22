@@ -1,50 +1,44 @@
 # Two ways to make a film from a source
 
-**Faithful** animates one finished piece exactly as it is. **Melting pot** builds one new argument from many sources, or from a topic. They have different rules, so decide first and write it down. `manim-agent new` records the mode in `film.toml`, and a film that breaks its own rules gets no final render.
+**Faithful** retells one finished piece: same points, same order, same punchlines, same pictures. **Melting pot** builds one new argument from many sources, or from a topic. `manim-agent new` records the choice in `film.toml`.
 
 | The user gives you | Mode |
 | --- | --- |
 | One structured piece (article, chapter, talk, post) and "animate this", "turn this into a video" | `faithful` |
-| One piece and "explain the idea in this", "make a film about this" | Ask, in one sentence: its words and order, or a new explanation? |
+| One piece, and a request for a different angle, audience or argument | `melting-pot` |
 | Several sources, notes, links or papers | `melting-pot` |
 | A question or a topic | `melting-pot` |
 
 ## Faithful
 
-> Nothing added, nothing removed, same meaning, same order. Only the appearance is yours.
+> Keep the argument. Change the medium.
+
+The author has already done the thinking: which point comes first, what it leads to, where the punchline falls, what the figure shows. Keep all of that. But their sentences were written to be read, and a film is told and shown. **So never read the piece aloud.** Say each point the way a person would explain it to a friend, and let the picture carry the rest.
+
+| Keep | Change |
+| --- | --- |
+| Every main point, and the order they come in | The wording, into short spoken sentences |
+| How each argument is built: example first, contrast, objection, consequence | Lists, asides and repetition, which the picture can carry or a phrase can cover |
+| The punchlines, close to the author's own words when they are good | Written connectives, link text, headings read as headings |
+| Each figure and animation: its elements, layout, proportions, labels, motion and point | Its colours, type and line style, into Manim's |
+| The author's examples, numbers and terms | Nothing. Do not add your own data, examples or conclusions |
 
 ```sh
 manim-agent new sdlc --mode faithful --source https://example.org/article   # or a file, or --section "Heading"
 manim-agent look sdlc      # the source's images and animations, as pictures to open
-manim-agent check sdlc     # what still differs from the source
+manim-agent check sdlc     # which points the script tells, and in what order
 ```
 
-`new` captures the page in reading order and names every passage: `b07` is a block, `b07.2` its second sentence. It writes a `script.toml` that already reads the whole source aloud, empty scenes, and a form for each visual.
+1. **Read the whole piece**, in `sources/a/source.md` and on the original page. Extraction can miss text a script loads or a picture made of page elements.
+2. **Fill in `outline.toml`.** Split each part into its real points. Write each in one plain sentence, with its punchline. This is the argument the film has to keep.
+3. **Look at every picture.** Open what `look` prints. Watch an animation at several moments, in a browser if needed: what appears, what moves, what it turns into. Then rebuild it natively, with bar lengths and positions measured from the image.
+4. **Give the pictures the space.** Where the source explains with a figure, let the figure explain. Where it explains in prose, find the picture inside the sentence: the thing that grows, waits, splits or comes back.
+5. **Write for the ear.** Most points need one to three sentences. Use the [spoken style and pauses](narration.md). As a rough guide a film runs a quarter to a third of the reading time, longer where the pictures need it. Give each line its `point`.
+6. **Test it.** Someone who read the piece should recognise its argument, step by step. Someone who did not should not be able to tell it was ever an article.
 
-1. **Read `sources/a/source.md` beside the original page.** Extraction can miss text that a script loads, or a picture made of page elements. If something is missing, save the page from a browser and capture that file.
-2. **Tell the user the length** that `new` prints. If it is more than they are likely to want, ask which part to make. Never shorten in silence.
-3. **Split, do not rewrite.** Cut long chapters into scenes and long lines where the thought turns. Several lines in a row may share one passage. Pauses are yours.
-4. **Look at every visual.** Open what `look` prints. For an animation it gives frames at the moments that change and the times when the picture moves. Open an embedded page, canvas or CSS animation in a browser and take screenshots at several moments. SVG and Lottie files are text, so read their shapes and key times.
-5. **Describe, then rebuild.** Fill in `visuals.toml`: the elements, every word, the order, the motion, the point. Then draw it natively. Keep the arrangement, the proportions, the labels, what moves and what it moves toward. Change the colours, type and line style. Bar lengths and positions come from the image, measured in its pixels.
-6. **Invent no data.** A figure's numbers count as content. A timeline, a simulation, an axis or an example the author does not give is an addition, however helpful.
-7. **Animate what a sentence says.** Let its nouns appear and its verbs move. On-screen words are the author's own, in fragments if needed.
+Very long piece? Keep its structure and spend the time where the author does, or offer one film per part. Tell the user what you compressed.
 
-| Allowed | How |
-| --- | --- |
-| Reading a table or list aloud with small joining words | `read = "table"` or `"list"` on the line. Every cell stays, in order |
-| Spelling out a symbol, acronym or file name | `say`, which changes the voice and not the caption |
-| Showing a heading, code block or table instead of reading it | `shows = ["b12"]`. All of its text must be on screen |
-| Leaving out menus, share buttons, adverts, the byline, ornaments that mean nothing | `[[leave]]` with `why = "navigation"`, `"advert"`, `"byline"` or `"decoration"`. The report lists them, so tell the user |
-| Leaving out anything else | `[[leave]]` with a reason and `agreed = true`, only after the user has said so |
-| A credit | A line on screen starting with "Source:" and the title or address |
-
-### What the check finds, and what it cannot
-
-It stops the film for: a passage or visual nobody uses, words dropped from or added to a passage, a line without a source, anything read or shown out of order, a `say` that is another sentence, a visual that is undescribed, unlabelled, pasted in or drawn by nothing, on-screen words that are not in the source, and a source file edited after capture.
-
-It cannot see. A person has to judge whether a picture means what the sentence means, whether a rebuilt figure keeps its proportions and motion, whether emphasis has shifted, what the labels inside an image really say (it trusts your description), values computed while rendering, and anything the capture missed. It lists text built by code and any chart for you to look at. Compare the contact sheets with the original page before delivering, and say what you left out.
-
-**Rights.** The words and figures belong to their author. Rebuild figures, credit the source on screen, and tell the user that publishing a full reading may need permission. The captured page and its images stay in the project folder. Never commit them to a repository.
+**Rights.** The words and figures belong to their author. Rebuild figures, use your own spoken wording and credit the source on screen. The captured page and its images stay in the project folder. Never commit them to a repository.
 
 ## Melting pot
 
@@ -68,4 +62,4 @@ The check stops the film for a missing question, a line that comes from nowhere,
 
 A film that proves something by itself, such as a visual proof, needs no `sources.toml`.
 
-The [seven-chapter example](../assets/films/ai-native-sdlc) is a melting pot of one: it reorders an article, drops parts and adds illustrative numbers. That suits an explanation and would be wrong for a faithful film.
+The [seven-chapter example](../assets/films/ai-native-sdlc) is a melting pot of one: it reorders an article, drops parts and adds illustrative numbers. That suits an explanation, not a faithful film.

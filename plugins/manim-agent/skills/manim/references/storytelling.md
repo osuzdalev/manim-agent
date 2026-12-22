@@ -1,6 +1,6 @@
 # Design a lesson someone can reconstruct
 
-This guide is for the melting-pot mode, where you choose the argument. In a [faithful film](modes.md) the author already has, and only the section on motion and the three review passes apply.
+This guide is mostly for the melting-pot mode, where you choose the argument. In a [faithful film](modes.md) the author already has. Use what follows for how to show and say it.
 
 Use this for any explanation, from a fifteen-second visual proof to a narrated chapter. For a small edit, make the decisions mentally. For a longer piece, sketch the central question and a timed sequence, then build it. Do not make the user fill in a form.
 

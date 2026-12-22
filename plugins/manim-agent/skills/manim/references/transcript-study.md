@@ -38,7 +38,7 @@ Sample: 12 of the 16 chapters of Essence of linear algebra, 3 on neural networks
 3. **Do not stop at every question.** Let most questions run into their answer with an ordinary breath. Use `pause = "think"` (4 s) only when the viewer can really work something out from the picture, about once every several minutes.
 4. **Pause after results, not only after questions.** Use `pause = "turn"` (2 s) after a statement whose consequence the picture then shows. Aim for one such rest in every minute or two.
 5. **One question every two to three minutes,** at a point where the viewer would ask it. If the first is broad, follow it with a sharper one.
-6. **Vary sentence length** around 20 words, with short ones after long ones. A sentence above 45 words needs splitting, except in a faithful film.
+6. **Vary sentence length** around 20 words, with short ones after long ones. A sentence above 45 words needs splitting.
 7. **State it, show it, say it again differently.** The second wording draws the consequence.
 8. **Put the formula last,** and connect every symbol to something already on screen.
 9. **Voice the wrong answer** with its real appeal before showing why it fails.

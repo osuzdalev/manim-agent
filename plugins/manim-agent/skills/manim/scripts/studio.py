@@ -58,9 +58,9 @@ def project(dest, example="narrated", title=None, mode=None):
             f"title = {json.dumps(name)}\nfile = {json.dumps(source_name(example))}\nscenes = {json.dumps(scenes)}\n",
             encoding="utf-8",
         )
-    if mode and "\nmode =" not in film.read_text(encoding="utf-8"):
-        head, _, rest = film.read_text(encoding="utf-8").partition("\n")
-        film.write_text(f'{head}\nmode = "{mode}"\n{rest}', encoding="utf-8")
+    if mode:
+        head, *rest = [x for x in film.read_text(encoding="utf-8").splitlines() if not x.startswith("mode =")]
+        film.write_text("\n".join([head, f'mode = "{mode}"', *rest]) + "\n", encoding="utf-8")
     if title:
         lines = film.read_text(encoding="utf-8").splitlines()
         lines = [f"title = {json.dumps(title, ensure_ascii=False)}" if x.startswith("title =") else x for x in lines]

@@ -64,7 +64,7 @@ def cmd_new(args):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.name):
         raise ValueError("Use letters, digits, dots and dashes in a project name")
     if args.mode is None and args.source:
-        raise ValueError("Say how to use the source. --mode faithful animates it as it stands, --mode melting-pot draws a new argument from it")
+        raise ValueError("Say how to use the source. --mode faithful retells it in its own order, --mode melting-pot draws a new argument from it")
     if args.mode == "faithful" and (len(args.source) != 1 or args.example != "narrated"):
         raise ValueError("A faithful film is made from exactly one --source, a link or a file")
     if args.section and args.mode != "faithful":
@@ -80,24 +80,17 @@ def cmd_new(args):
     root = studio.project(folder / args.name, args.example, args.title, mode)
     try:
         data, problems = source.capture(args.source[0], root / "sources/a", args.section)
-        scenes, script, code, visuals = fidelity.draft(data)
+        outline = fidelity.draft(data)
     except BaseException:
         shutil.rmtree(root)  # nothing in it yet but copies of the template
         raise
-    (root / "script.toml").write_text(script, encoding="utf-8")
-    (root / "film.py").write_text(code, encoding="utf-8")
-    (root / "visuals.toml").write_text(visuals, encoding="utf-8")
-    title = args.title or data["section"] or data["title"]
-    (root / "film.toml").write_text(
-        f'title = {json.dumps(title, ensure_ascii=False)}\nfile = "film.py"\nmode = "faithful"\nscenes = {json.dumps(scenes)}\n', encoding="utf-8")
+    (root / "outline.toml").write_text(outline, encoding="utf-8")
+    title = json.dumps(args.title or data["section"] or data["title"], ensure_ascii=False)
+    film_file = root / "film.toml"
+    film_file.write_text(re.sub(r"(?m)^title = .*$", lambda _: f"title = {title}", film_file.read_text(encoding="utf-8"), count=1), encoding="utf-8")
     print(root)
     captured(root / "sources/a", data, problems)
-    print(f"About {data['words'] / voice_pace():.0f} minutes read in full. If that is long, ask the user before leaving anything out.")
-
-
-def voice_pace():
-    """Words a minute with pauses, as measured for the default narrator."""
-    return 130
+    print("Fill in outline.toml, then replace the sample script.toml and film.py with your own.")
 
 
 def captured(folder, data, problems):
@@ -148,14 +141,13 @@ def compare(root):
         print(f"  judge  {note}")
     for problem in problems:
         print(f"  FIX    {problem}")
-    print("Nothing to fix. The check compares words, order and labels. Whether a picture means the same is for you to judge."
-          if not problems else f"{len(problems)} to fix.")  # fmt: skip
+    print(f"{len(problems)} to fix." if problems else "Nothing to fix.")
     return problems
 
 
 def must_match(root):
-    """A film that claims to follow its sources does not get a final render, or leave, until it does."""
-    if fidelity.mode_of(config.read(root / "film.toml")) and compare(root):
+    """A melting-pot film gets no final render, and does not leave, while a claim has no source."""
+    if fidelity.mode_of(config.read(root / "film.toml")) == "melting-pot" and compare(root):
         raise ValueError(f"The film and its sources disagree. Fix the list above, then run: manim-agent check {root.name}")
 
 
@@ -333,7 +325,7 @@ def parser():
     p = add("new", cmd_new, "Start a film.")
     p.add_argument("name")
     p.add_argument("--example", choices=studio.EXAMPLES, default="narrated", help="What to start from (default: narrated)")
-    p.add_argument("--mode", choices=fidelity.MODES, help="faithful: animate one piece exactly as it is. melting-pot: one argument from many sources or a topic (default)")
+    p.add_argument("--mode", choices=fidelity.MODES, help="faithful: retell one piece, keeping its points, order, punchlines and pictures. melting-pot: one argument from many sources or a topic (default)")
     p.add_argument("--source", action="append", default=[], help="A link, or an HTML, Markdown or text file. Repeat it for a melting pot")
     p.add_argument("--section", help="faithful: only the part under this heading")
     p.add_argument("--title", help="Also the finished file's name")
@@ -343,7 +335,7 @@ def parser():
     p.add_argument("source", nargs="+", help="A link, or an HTML, Markdown or text file")
     p = add("look", cmd_look, "Turn a source's images and animations into pictures to open.")
     p.add_argument("project", nargs="?")
-    p = add("check", cmd_check, "Compare a film with its sources: omissions, additions, order, visuals, claims.")
+    p = add("check", cmd_check, "See which points of the outline the script tells, or trace claims to their sources.")
     p.add_argument("project", nargs="?")
     p = add("voice", cmd_voice, "Read script.toml, measure it and write the cue sheets.")
     p.add_argument("project", nargs="?")

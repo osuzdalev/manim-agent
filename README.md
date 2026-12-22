@@ -33,7 +33,7 @@ Setup shows its plan and waits for your yes. Then restart your agent and ask:
 
 Or hand it something to work from:
 
-> Animate this article exactly as it is: https://…
+> Turn this article into a film. Keep its argument and its figures: https://…
 >
 > Here are four sources that disagree. Make one film that settles it.
 
@@ -48,7 +48,7 @@ On a Mac you need macOS 14 or newer and [Homebrew](https://brew.sh), which setup
 
 ## What your agent gets
 
-- **Two modes.** *Faithful* keeps an author's words, order and figures, and `manim-agent check` compares the film with the source before it renders. *Melting pot* builds one argument from many sources and traces every claim back.
+- **Two modes.** *Faithful* retells one piece for the ear and the eye, keeping its points, order, punchlines and figures. *Melting pot* builds one argument from many sources and traces every claim back.
 - **A way to teach.** Notes on how 3Blue1Brown and the Summer of Math Exposition winners build an explanation.
 - **A voice that sets the pace.** The script is read by a local model and measured. Each animation waits for its words, so you can reword a line without retiming the film.
 - **Eyes on its own work.** Every render comes with a contact sheet, a sound check and a warning when the picture runs late.
