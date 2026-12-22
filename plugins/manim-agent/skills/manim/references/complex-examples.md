@@ -24,4 +24,4 @@ For a causal example, perturb future input tokens and check that earlier outputs
 
 Test the numerical model independently, render a representative scene, inspect key states, and assess the full explanatory sequence. The earlier repository's documented CE test runner extracts code from rule Markdown; that alone is not evidence that every standalone complex example has passed. Keep the difference between source review, numerical checks, successful rendering, and playback review explicit.
 
-Use `BLACK`, `WHITE`, and standard Manim accent constants throughout, including large or cinematic scenes. Complexity is not a reason to introduce a custom palette.
+Use the [measured palette](colour.md) throughout, including large or cinematic scenes. The standalone examples use CE’s `BLUE`, `GREEN`, `RED` and `PURE_YELLOW`, which are close to it.

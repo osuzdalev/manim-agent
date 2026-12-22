@@ -10,9 +10,9 @@ from math import comb
 
 import manim as m
 import numpy as np
-from film_tools import Score, label, light, title, until
+from film_tools import AREA, BAD, FOCUS, LABEL, MAIN, TINT, Score, label, light, title, until
 
-LEFT_COLOR, RIGHT_COLOR, ACCENT = m.BLUE_B, m.RED_B, m.YELLOW_A
+LEFT_COLOR, RIGHT_COLOR, ACCENT = MAIN, BAD, FOCUS
 COLOR = {"L": LEFT_COLOR, "R": RIGHT_COLOR}
 STEPS = 4
 ROW_CUES = (51.4, 52.52, 53.46, 55.06, 57.18)
@@ -75,18 +75,18 @@ def lattice(small=False):
                             stroke_opacity=0.47,
                         )
                     )
-            mark = m.Dot(p, radius=0.061, color=m.GREY_A)
+            mark = m.Dot(p, radius=0.061, color=LABEL)
             if r == STEPS:
-                mark = m.VGroup(mark, m.Circle(radius=0.18, stroke_width=2, color=m.GREY_B).move_to(p))
+                mark = m.VGroup(mark, m.Circle(radius=0.18, stroke_width=2, color=LABEL).move_to(p))
             points.add(mark)
     return m.VGroup(edges, points)
 
 
 def chip(letter, width):
     square = m.Square(
-        side_length=width, stroke_width=1.6, color=COLOR[letter], fill_color=COLOR[letter], fill_opacity=0.27
+        side_length=width, stroke_width=1.6, color=COLOR[letter], fill_color=COLOR[letter], fill_opacity=AREA
     )
-    glyph = label(letter, 30, COLOR[letter]).scale_to_fit_height(width * 0.53)
+    glyph = label(letter, 30).scale_to_fit_height(width * 0.53)
     return m.VGroup(square, glyph)
 
 
@@ -95,8 +95,8 @@ def strip(word, center, width=0.60):
 
 
 def badge(row, column, number):
-    fill = m.interpolate_color(m.BLUE_E, m.BLACK, 0.64)
-    circle = m.Circle(radius=0.302, color=m.BLUE_B, fill_color=fill, fill_opacity=1, stroke_width=2.25)
+    fill = m.interpolate_color(m.BLACK, MAIN, TINT)
+    circle = m.Circle(radius=0.302, color=MAIN, fill_color=fill, fill_opacity=1, stroke_width=2.25)
     value = m.MathTex(str(number), font_size=41)
     return m.VGroup(circle, value).move_to(vertex(row, column)).set_z_index(4)
 

@@ -8,6 +8,9 @@
 - A soft, synthesized jazz piano accompanies the narration by default. Set `accompaniment = "none"` under `[sound]` to turn it off.
 - Setup checks its requirements before changing anything, always builds for Apple silicon on an M-series Mac, and proves itself with a real render. `doctor` does the same.
 - Pauses have names, with lengths measured in the sound of 21 lessons. A line without a pause now gets 0.85 seconds instead of 0.5. `voice` prints the pace.
+- Brighter colours, measured from twelve 3Blue1Brown videos, by role in `film_tools` and in a new `[palette]` table. The example films use them.
+- Videos are converted and tagged as BT.709, so players show the colours that were drawn. Render scenes again before `finish`.
+- `references/colour.md`: the measurements, and rules for fills, dimming, glows and colour blindness.
 
 ## 0.3.0
 

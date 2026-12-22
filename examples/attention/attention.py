@@ -25,7 +25,7 @@ def numeric_grid(values, mode, cell_size=0.57):
             value = float(values[row, col])
             masked = mode == "masked" and col > row
             if mode == "weights":
-                color, opacity = YELLOW, value * 0.75
+                color, opacity = PURE_YELLOW, value * 0.75
             else:
                 color, opacity = (BLUE if value >= 0 else RED), min(abs(value)/2, 1)*0.55
             square = Square(side_length=cell_size, stroke_color=WHITE, stroke_width=0.8,
@@ -116,7 +116,7 @@ class ScaledDotProductAttention(Scene):
         sum_note = Text("Allowed weights sum to 1. Future weights are 0.", font_size=21).move_to([3.15, -0.6, 0])
         softmax_panel.add(sum_note)
         self.play(FadeOut(masked, mask_panel), run_time=0.35)
-        self.play(FadeIn(weighted, softmax_panel), highlight.animate.set_color(YELLOW), run_time=0.55)
+        self.play(FadeIn(weighted, softmax_panel), highlight.animate.set_color(PURE_YELLOW), run_time=0.55)
         self.bring_to_front(highlight)
         self.wait(3.5)
         self.play(FadeOut(softmax_panel), run_time=0.4)
@@ -124,7 +124,7 @@ class ScaledDotProductAttention(Scene):
         output_formula = MathTex(r"o_3=\sum_{j=1}^{3}A_{3j}v_j", font_size=38).move_to([3.15, 1.35, 0])
         terms = VGroup()
         for j in range(QUERY+1):
-            weight = Text(f"{h['weights'][QUERY,j]:.3f} ×", color=YELLOW, font_size=24)
+            weight = Text(f"{h['weights'][QUERY,j]:.3f} ×", color=PURE_YELLOW, font_size=24)
             value = Text(f"[{h['v'][j,0]:.3f}, {h['v'][j,1]:.3f}]", color=RED, font_size=24)
             terms.add(VGroup(weight, value).arrange(RIGHT, buff=0.18))
         terms.arrange(DOWN, aligned_edge=LEFT, buff=0.22).move_to([3.15, -0.05, 0])
@@ -146,7 +146,7 @@ class MultiHeadedAttention(ThreeDScene):
         subtitle = Text("Rows: queries  •  columns: keys  •  dot area: attention weight", font_size=21).next_to(title, DOWN, buff=0.2)
         caption = Text("Each head uses its own Q, K, and V projections.", font_size=25).to_edge(DOWN, buff=0.25)
         self.add_fixed_in_frame_mobjects(title, subtitle, caption)
-        colors = [BLUE, RED, GREEN, YELLOW]
+        colors = [BLUE, RED, GREEN, PURE_YELLOW]
         heads = VGroup(*[head_panel(h["weights"], colors[i % 4], i)
                          for i, h in enumerate(d["heads"])])
         for i, head in enumerate(heads):

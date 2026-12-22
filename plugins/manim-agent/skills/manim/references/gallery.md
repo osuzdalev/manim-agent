@@ -75,4 +75,4 @@ Render: `manim render -qm assets/examples/gallery/linear_maps.py LinearMaps` (CE
 
 ## Palette note
 
-The 2D films use Manim's built-in colours with one fixed meaning each, which matches this skill's palette rule. The lit 3D films and the catenoid's curvature map use custom hex stops. Keep the built-in palette for CE work, unless a data colour map is itself the point (curvature, density), and say so in the scene.
+The 2D films use Manim's built-in colours with one fixed meaning each, but CE's `YELLOW` is a pale gold, so take [the measured palette](colour.md) for your own films. The lit 3D films and the catenoid's curvature map use custom hex stops. Keep that palette for CE work, unless a data colour map is itself the point (curvature, density), and say so in the scene.

@@ -17,6 +17,8 @@ Each scene is checked by name before CE runs, which avoids a silent fallback to 
 
 ## Native CE commands
 
+These leave the video without colour tags, so players shift its colours. See [colour](colour.md). Use `manim-agent render` for anything you deliver.
+
 ```sh
 # Preview file: low quality, no auto-opening a player
 uv run python -m manim render --renderer cairo -ql scenes.py SecantToTangent

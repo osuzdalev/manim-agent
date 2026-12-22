@@ -21,7 +21,7 @@ class TypstFormula(m.Scene):
                     m.Square(
                         side_length=0.95 * step,
                         stroke_width=1.5,
-                        color=m.BLUE_B,
+                        color=m.BLUE,
                         fill_color=m.BLUE_D,
                         fill_opacity=0.78,
                     ).move_to(center)
@@ -33,7 +33,7 @@ class TypstFormula(m.Scene):
             m.LaggedStart(*[m.FadeIn(row) for row in stairs], lag_ratio=0.22), m.FadeIn(single), run_time=2.1
         )
         self.wait(1)
-        other = stairs.copy().set_fill(m.GOLD_D, opacity=0.64).set_stroke(m.GOLD_A, width=1.6)
+        other = stairs.copy().set_fill(m.ORANGE, opacity=0.64).set_stroke(m.ORANGE, width=1.6)
         self.play(m.Rotate(other, angle=m.PI, about_point=origin), run_time=2)
         pair = m.VGroup(stairs, other)
         width = m.Brace(pair, m.DOWN)

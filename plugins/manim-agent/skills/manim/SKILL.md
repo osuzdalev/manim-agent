@@ -69,7 +69,7 @@ For a longer lesson, sketch a short timed sequence. For each shot, identify the 
 
 ## Picture
 
-Use black, white and built-in CE color families unless the settings differ. Keep guides dim, the current object bright, and each color’s meaning stable across the film. Reinforce color with shape, a symbol or a position. Take fonts from `film_tools` (`SERIF`, `SANS`, `MONO`), and use `words` and `seat` for text that stays evenly spaced and on one baseline. Give the diagram most of the frame. Say on screen when a number is illustrative or data is synthetic.
+Take colors from `film_tools`: `FOCUS` yellow, `MAIN` blue, `GOOD` green, `BAD` red on black. They are measured from 3Blue1Brown’s videos and follow the settings. **Avoid CE’s `YELLOW` and every pastel `_A` or `_B` shade**. They look faded on black. Fill solidly, at `AREA` for a region and `TINT` behind words. Keep guides dim and each color’s meaning stable. Reinforce color with shape, a symbol or a position. See [color](references/colour.md). Take fonts from `film_tools` (`SERIF`, `SANS`, `MONO`), and use `words` and `seat` for text that stays evenly spaced and on one baseline. Give the diagram most of the frame. Say on screen when a number is illustrative or data is synthetic.
 
 ## Implement with the closest example
 

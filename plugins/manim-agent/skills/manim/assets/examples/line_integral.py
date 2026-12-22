@@ -27,10 +27,10 @@ class LineIntegralCurtain(ThreeDScene):
 
         surface = Surface(lambda u, v: axes.c2p(u, v, f(u, v)),
                           u_range=[-2.6, 2.6], v_range=[-0.4, 2.0], resolution=(20, 12),
-                          fill_opacity=0.25, checkerboard_colors=[BLUE_D, BLUE_E],
+                          fill_opacity=0.4, checkerboard_colors=[BLUE_D, BLUE_E],
                           stroke_width=0.3, stroke_color=BLUE_B)
         curve = ParametricFunction(lambda t: axes.c2p(*r(t), 0), t_range=[T0, T1],
-                                   color=YELLOW, stroke_width=5)
+                                   color=PURE_YELLOW, stroke_width=5)
 
         def curtain(n):
             """n panels; panel i spans r(t_i)..r(t_{i+1}), height f at the parameter midpoint."""

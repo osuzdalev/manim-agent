@@ -7,13 +7,13 @@ rays sample the mirror uniformly in its parameter, not in optical power.
 
 import manim as m
 import numpy as np
-from film_tools import Score, label, light, segments, title
+from film_tools import FOCUS, LABEL, MAIN, ORANGE, TEAL, Score, label, light, segments, title
 
 MAJOR, MINOR = 4.8, 2.36
 C = np.sqrt(MAJOR**2 - MINOR**2)
 CENTER = m.UP * 0.06
 A, B = CENTER + C * m.LEFT, CENTER + C * m.RIGHT
-INCOMING, OUTGOING, SPOT = m.BLUE_B, m.GOLD_B, m.YELLOW_A
+INCOMING, OUTGOING, SPOT = MAIN, ORANGE, FOCUS
 RULER = 2.83 * m.DOWN
 DURATION = 35.0
 
@@ -46,7 +46,7 @@ def flash_rays(hits, dense=False):
     trails = m.VGroup()
     for i in range(parts):
         k = 1 - i / parts
-        color = m.interpolate_color(m.BLUE_D, SPOT, k**2.5) if dense else SPOT
+        color = m.interpolate_color(MAIN, SPOT, k**2.5) if dense else SPOT
         trails.add(
             m.VMobject(
                 stroke_color=color,
@@ -56,8 +56,8 @@ def flash_rays(hits, dense=False):
         )
     if dense:
         heads = m.VGroup(
-            m.VMobject(stroke_color=m.GOLD_B, stroke_width=10, stroke_opacity=0.16),
-            m.VMobject(stroke_color=m.YELLOW_A, stroke_width=3.0),
+            m.VMobject(stroke_color=OUTGOING, stroke_width=10, stroke_opacity=0.16),
+            m.VMobject(stroke_color=SPOT, stroke_width=3.0),
         )
     else:
         heads = m.VGroup(*[light(A, SPOT, 0.064) for _ in hits])
@@ -91,7 +91,7 @@ def proof_angle(p):
     tangent = np.array([-normal[1], normal[0], 0])
     line = m.Line(p - 1.17 * tangent, p + 1.17 * tangent, stroke_width=2.2)
     guide = m.DashedLine(
-        p + normal * 0.37, p - normal * 2.18, dash_length=0.095, stroke_width=2, color=m.GREY_B
+        p + normal * 0.37, p - normal * 2.18, dash_length=0.095, stroke_width=2, color=LABEL
     )
 
     def angle(v):
@@ -101,9 +101,9 @@ def proof_angle(p):
     pieces = m.VGroup()
     for v in (A - p, B - p):
         delta = (angle(v) - n + np.pi) % m.TAU - np.pi
-        arc = m.Arc(radius=0.7, start_angle=n, angle=delta, arc_center=p, color=m.YELLOW, stroke_width=3.6)
+        arc = m.Arc(radius=0.7, start_angle=n, angle=delta, arc_center=p, color=SPOT, stroke_width=3.6)
         mid = n + delta / 2
-        text = m.MathTex(r"\theta", font_size=36, color=m.YELLOW)
+        text = m.MathTex(r"\theta", font_size=36, color=SPOT)
         text.move_to(p + 1.05 * np.array([np.cos(mid), np.sin(mid), 0]))
         pieces.add(arc, text)
     return m.VGroup(line, guide), pieces
@@ -127,9 +127,9 @@ class EllipticMirror(m.Scene):
     def construct(self):
         music().play(self)
         self.next_section("The race")
-        glass = m.Ellipse(width=2 * MAJOR, height=2 * MINOR, stroke_width=2.7, color=m.BLUE_A).move_to(CENTER)
-        rim = glass.copy().set_stroke(m.BLUE_D, width=11, opacity=0.22)
-        edge = glass.copy().scale(1.026).set_stroke(m.BLUE_D, width=1.3, opacity=0.65)
+        glass = m.Ellipse(width=2 * MAJOR, height=2 * MINOR, stroke_width=2.7, color=MAIN).move_to(CENTER)
+        rim = glass.copy().set_stroke(MAIN, width=11, opacity=0.22)
+        edge = glass.copy().scale(1.026).set_stroke(MAIN, width=1.3, opacity=0.65)
         mirror = m.VGroup(rim, edge, glass)
         pins = m.VGroup(light(A, SPOT), light(B, SPOT)).set_z_index(6)
         names = m.VGroup(
@@ -147,7 +147,7 @@ class EllipticMirror(m.Scene):
                 m.VMobject(stroke_color=color, stroke_opacity=0.86, stroke_width=2.8).set_points_as_corners(
                     [A, hit, B]
                 )
-                for hit, color in zip(hits, (m.BLUE_B, m.TEAL_B, m.GOLD_B), strict=True)
+                for hit, color in zip(hits, (INCOMING, TEAL, OUTGOING), strict=True)
             ]
         )
         self.add(mirror, pins, names, question)
@@ -203,7 +203,7 @@ class EllipticMirror(m.Scene):
                 m.DashedLine(
                     x * m.RIGHT + CENTER,
                     RULER + x * m.RIGHT,
-                    color=m.GREY_B,
+                    color=LABEL,
                     dash_length=0.07,
                     stroke_width=1.4,
                 )
@@ -258,12 +258,12 @@ class EllipticMirror(m.Scene):
         self.next_section("Every path")
         fan = boundary(np.linspace(0.012, m.TAU + 0.012, 180, endpoint=False))
         faint_a = segments(
-            m.VMobject(stroke_width=1.25, stroke_opacity=0.32, stroke_color=m.BLUE_C),
+            m.VMobject(stroke_width=1.25, stroke_opacity=0.32, stroke_color=INCOMING),
             np.broadcast_to(A, fan.shape),
             fan,
         )
         faint_b = segments(
-            m.VMobject(stroke_width=1.25, stroke_opacity=0.3, stroke_color=m.TEAL_B),
+            m.VMobject(stroke_width=1.25, stroke_opacity=0.3, stroke_color=TEAL),
             fan,
             np.broadcast_to(B, fan.shape),
         )

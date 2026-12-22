@@ -18,7 +18,7 @@ class RollingCycloid(Scene):
         base_center = np.array([x0, -1.5 + r, 0])
         base = VGroup(Circle(radius=r, color=BLUE).move_to(base_center),
                       Line(base_center, base_center + DOWN * r, color=WHITE),
-                      Dot(base_center + DOWN * r, color=YELLOW))
+                      Dot(base_center + DOWN * r, color=PURE_YELLOW))
         wheel = base.copy()
 
         def roll(m):
@@ -27,7 +27,7 @@ class RollingCycloid(Scene):
             m.become(base.copy().rotate(-th, about_point=base_center).shift(RIGHT * r * th))
 
         wheel.add_updater(roll)
-        trace = TracedPath(wheel[2].get_center, stroke_color=YELLOW, stroke_width=4)
+        trace = TracedPath(wheel[2].get_center, stroke_color=PURE_YELLOW, stroke_width=4)
         formula = MathTex(r"P(\theta) = r(\theta - \sin\theta,\ 1 - \cos\theta)",
                           font_size=36).to_edge(UP)
 
@@ -64,7 +64,7 @@ class TimesTableSweep(Scene):
         lines.add_updater(lambda m: m.become(chords()))
 
         label = Text("k =", font_size=36)
-        value = DecimalNumber(2, num_decimal_places=2, mob_class=Text, font_size=36, color=YELLOW)
+        value = DecimalNumber(2, num_decimal_places=2, mob_class=Text, font_size=36, color=PURE_YELLOW)
         value.next_to(label, RIGHT, buff=0.2)
         note = VGroup(Text(f"{n} points on a circle", font_size=22),
                       Text(f"chord: i to k·i (mod {n})", font_size=22)).arrange(DOWN, aligned_edge=LEFT)
@@ -100,7 +100,7 @@ def sierpinski(a, b, c, depth):
         return m
 
     holes = [((p + q) / 2, (q + s) / 2, (s + p) / 2) for p, q, s in tris]
-    return polys(tris, YELLOW), polys(holes, BLACK)
+    return polys(tris, PURE_YELLOW), polys(holes, BLACK)
 
 
 class SierpinskiLoopZoom(MovingCameraScene):

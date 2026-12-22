@@ -1,6 +1,6 @@
 """Small CE helpers for explanatory films. No external fonts or media required.
 
-Fonts, background and music follow the settings that `manim-agent render` passes in.
+Fonts, colours, background and music follow the settings that `manim-agent render` passes in.
 The file also works alone, with the defaults below.
 """
 
@@ -23,17 +23,31 @@ SOUND |= SETTINGS.get("sound", {})
 SERIF, SANS, MONO = STYLE["title_font"], STYLE["text_font"], STYLE["mono_font"]
 m.config.background_color = STYLE["background"]
 
+# The same values as [palette] in config.toml, measured in 3Blue1Brown's videos. Use these names, not CE's:
+# CE's YELLOW is a pale gold, and its _A and _B shades look faded on black.
+PALETTE = {
+    "focus": "#FFEF00", "main": "#4FBBDE", "good": "#7FB565", "bad": "#FF6F53",
+    "teal": "#52C3B3", "pink": "#DB5BBE", "orange": "#FF8D2A", "deep": "#156D8A",
+    "text": "#FFFFFF", "label": "#BBBBBB", "guide": "#888888", "area": 0.65, "tint": 0.4, "dim": 0.3,
+}  # fmt: skip
+PALETTE |= SETTINGS.get("palette", {})
+FOCUS, MAIN, GOOD, BAD, TEAL, PINK, ORANGE, DEEP, TEXT, LABEL, GUIDE = (
+    m.ManimColor(PALETTE[k])
+    for k in ("focus", "main", "good", "bad", "teal", "pink", "orange", "deep", "text", "label", "guide")
+)
+AREA, TINT, DIM = PALETTE["area"], PALETTE["tint"], PALETTE["dim"]
+
 
 def title(words, y=3.23, size=47):
     """Use a book face for the question, leaving the diagram most of the frame."""
     return fit(m.Text(words, font=SERIF, font_size=size), 12.9).set_y(y)
 
 
-def label(words, size=27, color=m.WHITE):
+def label(words, size=27, color=TEXT):
     return m.Text(words, font=SANS, font_size=size, color=color)
 
 
-def words(text, size=28, color=m.WHITE, font=SANS, **kw):
+def words(text, size=28, color=TEXT, font=SANS, **kw):
     """Lay text out large, then scale. Pango spaces small glyphs unevenly."""
     t = m.Text(text, font=font, font_size=size * 4, color=color, **kw).scale(0.25)
     glyphs = "".join(text.split())
@@ -47,7 +61,7 @@ def seat(t, y):
     return t.shift(m.UP * (y - 0.0036 * t.point_size - t[t.sits_on].get_bottom()[1]))
 
 
-def mono(text, size=26, color=m.WHITE):
+def mono(text, size=26, color=TEXT):
     return words(text, size, color, MONO)
 
 
@@ -55,7 +69,7 @@ def heading(text, size=42):
     return words(text, size, font=SERIF).set_y(3.3)
 
 
-def person(height=0.6, color=m.GREEN_B):
+def person(height=0.6, color=GOOD):
     head = m.Circle(radius=0.2, color=color, fill_color=color, fill_opacity=1, stroke_width=0)
     body = m.ArcPolygon(
         [-0.38, 0, 0], [0.38, 0, 0], color=color, fill_color=color, fill_opacity=1, stroke_width=0,
@@ -67,19 +81,19 @@ def person(height=0.6, color=m.GREEN_B):
     return m.VGroup(head, body).scale_to_fit_height(height)
 
 
-def tick(size=0.3, color=m.GREEN_B):
+def tick(size=0.3, color=GOOD):
     return m.VMobject(color=color, stroke_width=5).set_points_as_corners(
         [[-0.5, 0, 0], [-0.12, -0.38, 0], [0.55, 0.45, 0]]).scale(size)
 
 
-def cross(size=0.3, color=m.RED_B):
+def cross(size=0.3, color=BAD):
     return m.VGroup(
         m.Line([-0.4, -0.4, 0], [0.4, 0.4, 0], color=color, stroke_width=5),
         m.Line([-0.4, 0.4, 0], [0.4, -0.4, 0], color=color, stroke_width=5),
     ).scale(size)
 
 
-def page(width, height, color=m.GREY_B):
+def page(width, height, color=LABEL):
     """A sheet with a folded corner."""
     c = min(0.34, height * 0.28)
     w, h = width / 2, height / 2
@@ -96,16 +110,14 @@ def fit(obj, width):
     return obj
 
 
-def light(point, color=m.YELLOW, radius=0.075):
-    """A stable, bright core with a soft falloff. Keep the centre on the model."""
-    rings = m.VGroup(
+def light(point, color=FOCUS, radius=0.075):
+    """A solid core in the full colour with a soft falloff. A white centre would read as white, not as the colour."""
+    return m.VGroup(
         *[
             m.Dot(point, radius=radius * k, color=color, fill_opacity=opacity)
             for k, opacity in [(5.5, 0.035), (3.9, 0.055), (2.6, 0.115), (1.7, 0.22), (1, 1)]
         ]
     )
-    rings.add(m.Dot(point, radius=radius * 0.48, color=m.WHITE))
-    return rings
 
 
 def segments(obj, starts, ends):

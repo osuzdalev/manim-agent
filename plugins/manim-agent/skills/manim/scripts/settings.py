@@ -1,6 +1,7 @@
 """Where things live, and how the three layers of settings combine. Standard library only."""
 
 import os
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -59,6 +60,11 @@ def load(project=None):
                 if type(old) is not type(value) and not number or isinstance(value, bool):
                     raise ValueError(f"{table}.{key} in {path} should look like {old!r}")
                 base[table][key] = value
+    for key, value in base["palette"].items():
+        if isinstance(value, str) and not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+            raise ValueError(f'palette.{key} should be a colour like "#4FBBDE", not {value!r}')
+        if not isinstance(value, str) and not 0 <= value <= 1:
+            raise ValueError(f"palette.{key} is an opacity, from 0 to 1")
     if base["voice"]["engine"] not in ENGINES:
         raise ValueError(f"voice.engine must be one of {', '.join(ENGINES)}")
     if base["voice"]["engine"] == "command" and "{out}" not in " ".join(base["voice"]["command"]):

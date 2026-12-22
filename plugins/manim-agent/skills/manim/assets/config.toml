@@ -21,6 +21,23 @@ title_font = "serif"
 text_font = "sans-serif"
 mono_font = "monospace"
 
+[palette]
+# Measured in twelve 3Blue1Brown videos, 2016 to 2026. See references/colour.md. Change any of them here or in one film.
+focus = "#FFEF00"   # yellow: the object to follow, the question, the answer
+main = "#4FBBDE"    # blue: the object the film is about
+good = "#7FB565"    # green: a second quantity, or yes
+bad = "#FF6F53"     # red: the opposing quantity, or no
+teal = "#52C3B3"    # three more hues, when four are not enough
+pink = "#DB5BBE"
+orange = "#FF8D2A"
+deep = "#156D8A"    # dark blue: large solid areas and grids
+text = "#FFFFFF"
+label = "#BBBBBB"   # secondary words
+guide = "#888888"   # axes, rulers and rails
+area = 0.65         # opacity of a filled region that carries meaning
+tint = 0.4          # opacity of a fill behind words
+dim = 0.3           # opacity of what the viewer should set aside
+
 [voice]
 # engine: "kokoro" reads locally with the model setup installs, "command" runs your own program, "none" is silent.
 engine = "kokoro"

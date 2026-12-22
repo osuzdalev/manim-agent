@@ -2,7 +2,9 @@
 
 import itertools
 import json
+import re
 import sys
+import tomllib
 import unittest
 from math import comb
 from pathlib import Path
@@ -20,6 +22,24 @@ import paths
 import scenes
 import sunflower
 import tower
+
+
+class PaletteTests(unittest.TestCase):
+    def test_defaults_match_the_settings_file(self):
+        shipped = tomllib.loads((SKILL / "assets/config.toml").read_text(encoding="utf-8"))["palette"]
+        self.assertEqual(film_tools.PALETTE, shipped)
+
+    def test_every_colour_is_readable_on_black(self):
+        for name, value in film_tools.PALETTE.items():
+            if isinstance(value, str) and name != "deep":
+                x = np.array([int(value[i : i + 2], 16) for i in (1, 3, 5)]) / 255
+                light = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722]
+                self.assertGreater((light + 0.05) / 0.05, 5.5, name)
+
+    def test_films_use_no_faded_shades(self):
+        for path in (*FILMS.rglob("*.py"), *(SKILL / "assets/template").glob("*.py"), *(SKILL / "assets/starter").glob("*.py")):
+            faded = re.findall(r"\bm\.(?:YELLOW\w*|(?:BLUE|GREEN|RED|TEAL|GOLD|PURPLE|MAROON)_[AB])\b", path.read_text(encoding="utf-8"))
+            self.assertEqual(faded, [], path.name)
 
 
 class OpticalTests(unittest.TestCase):

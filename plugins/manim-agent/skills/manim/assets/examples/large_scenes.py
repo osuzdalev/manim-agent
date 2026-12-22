@@ -49,7 +49,7 @@ class ManyDots(Scene):
     """2500 separate Dot mobjects, lagged animation for 5 s."""
 
     def construct(self):
-        dots = VGroup(*[Dot(radius=0.04, color=YELLOW) for _ in range(2500)])
+        dots = VGroup(*[Dot(radius=0.04, color=PURE_YELLOW) for _ in range(2500)])
         dots.arrange_in_grid(50, 50, buff=0.08).scale_to_fit_height(7)
         self.add(dots)
         self.play(LaggedStart(*[d.animate.shift(0.3 * UP).set_color(BLUE) for d in dots], lag_ratio=0.002), run_time=5)

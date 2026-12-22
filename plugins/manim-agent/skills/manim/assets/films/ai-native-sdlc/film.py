@@ -7,9 +7,12 @@ Every animation is anchored to a spoken line through the "keys" in each JSON.
 
 import manim as m
 import numpy as np
-from film_tools import SERIF, Chapter, cross, heading, light, mono, page, person, seat, tick, words
+from film_tools import (
+    AREA, BAD, FOCUS, GOOD, GUIDE, LABEL, MAIN, ORANGE, SERIF, TEAL, TINT,
+    Chapter, cross, heading, light, mono, page, person, seat, tick, words,
+)  # fmt: skip
 
-CHANGE, AGENT, HUMAN, BAD, DIM = m.YELLOW_A, m.BLUE_B, m.GREEN_B, m.RED_B, m.GREY_B
+CHANGE, AGENT, HUMAN = FOCUS, MAIN, GOOD
 
 # Illustrative durations in weeks. The article gives no such figures.
 WEEKS = {"Plan": 3, "Design": 2, "Build": 4, "Test": 1.5, "Deploy": 1.5}
@@ -27,11 +30,11 @@ def pipeline(build=WEEKS["Build"], y=0.0, left=-6.0, height=1.0):
     group, x = m.VGroup(), left
     for name, w in WEEKS.items():
         w = build if name == "Build" else w
-        color = AGENT if name == "Build" else m.GREY_B
+        color = AGENT if name == "Build" else LABEL
         box = m.Rectangle(width=max(w, 0.001), height=height, color=color, stroke_width=2.5,
-                          fill_color=color, fill_opacity=0.34 if name == "Build" else 0.16)
+                          fill_color=color, fill_opacity=AREA if name == "Build" else 0.16)
         box.move_to([x + w / 2, y, 0])
-        text = words(name, 28, AGENT if name == "Build" else m.WHITE).move_to(box)
+        text = words(name, 28, AGENT if w < 1 else m.WHITE).move_to(box).set_z_index(1)
         seat(text, y)
         if w < 1:
             text.next_to(box, m.UP, buff=0.16)
@@ -50,7 +53,7 @@ class WhereTheTimeGoes(Chapter):
         s.play(self)
 
         y = 1.05
-        track = m.Line([-6, y, 0], [6, y, 0], color=m.GREY_C, stroke_width=3)
+        track = m.Line([-6, y, 0], [6, y, 0], color=GUIDE, stroke_width=3)
         dot = light([-6, y, 0], CHANGE, 0.09).set_z_index(5)
         idea = words("idea", 27).next_to([-6, y, 0], m.DOWN, buff=0.35)
         prod = words("production", 27).next_to([6, y, 0], m.DOWN, buff=0.35).shift(0.3 * m.LEFT)
@@ -61,10 +64,10 @@ class WhereTheTimeGoes(Chapter):
         title = heading("When does the change arrive?")
         self.go(at("stages"), 2.9, m.FadeOut(track, idea, prod, flag), m.FadeIn(title),
                 m.LaggedStart(*[m.FadeIn(b, shift=0.15 * m.UP) for b in bar], lag_ratio=0.45))
-        ruler = m.VGroup(m.Line([-6, 0.25, 0], [6, 0.25, 0], color=DIM, stroke_width=2),
-                         *[m.Line([x, 0.17, 0], [x, 0.33, 0], color=DIM, stroke_width=2) for x in range(-6, 7)])
+        ruler = m.VGroup(m.Line([-6, 0.25, 0], [6, 0.25, 0], color=LABEL, stroke_width=2),
+                         *[m.Line([x, 0.17, 0], [x, 0.33, 0], color=LABEL, stroke_width=2) for x in range(-6, 7)])
         twelve = words("12 weeks", 32).next_to(ruler, m.DOWN, buff=0.18).align_to(ruler, m.LEFT)
-        note = words("Illustrative durations", 21, DIM).to_corner(m.DR, buff=0.4)
+        note = words("Illustrative durations", 21, LABEL).to_corner(m.DR, buff=0.4)
         self.go(at("stages", 0.68), 1.6, m.Create(ruler), m.FadeIn(twelve, note),
                 dot.animate.move_to([6, y, 0]))
 
@@ -101,7 +104,7 @@ class WhereTheTimeGoes(Chapter):
         eight = words("still 8 weeks", 32, CHANGE).next_to(brace0, m.DOWN, buff=0.12)
         self.go(at("instant", 0.12), 1.3, m.Transform(low, zero), m.Transform(brace, brace0),
                 m.FadeOut(ten, ratio), m.FadeTransform(eight4, eight))
-        glow = m.VGroup(*[low[i][0].copy().set_stroke(CHANGE, 5).set_fill(CHANGE, 0.14) for i in (0, 1, 3, 4)])
+        glow = m.VGroup(*[low[i][0].copy().set_stroke(CHANGE, 5).set_fill(CHANGE, TINT) for i in (0, 1, 3, 4)])
         self.go(at("moved", 0.12), 1.2, m.FadeIn(glow))
         self.leave()
 
@@ -116,22 +119,22 @@ class TheQueue(Chapter):
 
         title = heading("What happens in front of the reviewer?")
         ax = m.Axes(x_range=[0, DAYS, 2], y_range=[0, 120, 40], x_length=6.2, y_length=4.5,
-                    axis_config={"color": m.GREY_B, "stroke_width": 2.5, "include_tip": False})
+                    axis_config={"color": LABEL, "stroke_width": 2.5, "include_tip": False})
         ax.move_to([2.7, -0.35, 0])
-        nums = m.VGroup(*[words(str(d), 23, DIM).next_to(ax.c2p(d, 0), m.DOWN, buff=0.16) for d in (0, 5, 10)],
-                        *[words(str(v), 23, DIM).next_to(ax.c2p(0, v), m.LEFT, buff=0.16) for v in (40, 80, 120)])
-        xl = words("working days", 24, DIM).next_to(ax, m.DOWN, buff=0.45)
-        yl = words("changes so far", 24, DIM).next_to(ax.c2p(0, 120), m.UP, buff=0.2)
+        nums = m.VGroup(*[words(str(d), 23, LABEL).next_to(ax.c2p(d, 0), m.DOWN, buff=0.16) for d in (0, 5, 10)],
+                        *[words(str(v), 23, LABEL).next_to(ax.c2p(0, v), m.LEFT, buff=0.16) for v in (40, 80, 120)])
+        xl = words("working days", 24, LABEL).next_to(ax, m.DOWN, buff=0.45)
+        yl = words("changes so far", 24, LABEL).next_to(ax.c2p(0, 120), m.UP, buff=0.2)
         reviewer = person(0.95).move_to([-1.65, -2.35, 0])
         rl = words("4 a day", 25, HUMAN).next_to(reviewer, m.DOWN, buff=0.12)
         self.go(0.2, 1.0, m.FadeIn(title))
         self.go(at("fill", 0.3), 1.4, m.FadeIn(ax, nums, xl, yl, reviewer, rl),
-                m.FadeIn(words("Illustrative numbers", 21, DIM).to_corner(m.DR, buff=0.3)))
+                m.FadeIn(words("Illustrative numbers", 21, LABEL).to_corner(m.DR, buff=0.3)))
 
         # Four in, four out.
         def cards(n, color=CHANGE):
             return m.VGroup(*[m.RoundedRectangle(width=0.32, height=0.32, corner_radius=0.05, color=color,
-                                                 fill_color=color, fill_opacity=0.5, stroke_width=2) for _ in range(n)])
+                                                 fill_color=color, fill_opacity=AREA, stroke_width=2) for _ in range(n)])
         four = cards(4).arrange(m.RIGHT, buff=0.1).move_to([-5.4, -2.35, 0])
         flat = m.Line(ax.c2p(0, 0), ax.c2p(DAYS, REVIEWED * DAYS), color=HUMAN, stroke_width=5)
         reviewed_l = words("reviewed", 26, HUMAN).move_to(ax.c2p(7.6, 13))
@@ -155,11 +158,11 @@ class TheQueue(Chapter):
         gap = m.always_redraw(lambda: m.Polygon(
             ax.c2p(0, 0), ax.c2p(max(clock.get_value(), .01), OPENED * clock.get_value()),
             ax.c2p(max(clock.get_value(), .01), REVIEWED * clock.get_value()),
-            stroke_width=0, fill_color=CHANGE, fill_opacity=0.17))
+            stroke_width=0, fill_color=CHANGE, fill_opacity=TINT))
         line = m.always_redraw(lambda: m.Line(ax.c2p(0, 0), ax.c2p(max(clock.get_value(), .01),
                                OPENED * max(clock.get_value(), .01)), color=CHANGE, stroke_width=5))
         for i, row in enumerate(pile):
-            row.add_updater(lambda r, i=i: r.set_opacity(1).set_fill(opacity=0.5)
+            row.add_updater(lambda r, i=i: r.set_opacity(1).set_fill(opacity=AREA)
                             if clock.get_value() >= i + 0.98 else r.set_opacity(0))
         pile.set_opacity(0)
         self.add(gap, line, pile)
@@ -206,7 +209,7 @@ class OneFileAtATime(Chapter):
         lines = m.VGroup()
         for i, (k, v) in enumerate(rows):
             y = sheet.get_top()[1] - 1.2 - i * 0.66
-            key = seat(words(k, 26, DIM).move_to([-5.6, y, 0], aligned_edge=m.LEFT), y)
+            key = seat(words(k, 26, LABEL).move_to([-5.6, y, 0], aligned_edge=m.LEFT), y)
             val = words(v, 29)
             val = seat(val.move_to([self.COL, y, 0], aligned_edge=m.LEFT), y) if v else val
             lines.add(m.VGroup(key, val))
@@ -230,7 +233,7 @@ class OneFileAtATime(Chapter):
         xs = [-5.75 + 2.3 * i for i in range(6)]
         names = m.VGroup(*[seat(words(n, 29, font=SERIF).move_to([x, 3.35, 0]), 3.35) for n, x in zip(STAGES, xs)])
         self.files = m.VGroup(*[small_file(n).shift([x, 2.53, 0]) for n, x in zip(FILES, xs)])
-        links = m.VGroup(*[m.Arrow([a + 0.45, 2.53, 0], [b - 0.45, 2.53, 0], buff=0, stroke_width=3, color=DIM,
+        links = m.VGroup(*[m.Arrow([a + 0.45, 2.53, 0], [b - 0.45, 2.53, 0], buff=0, stroke_width=3, color=LABEL,
                                    max_tip_length_to_length_ratio=0.13) for a, b in zip(xs, xs[1:])])
         self.go(0.2, 1.2, m.LaggedStart(*[m.FadeIn(n) for n in names], lag_ratio=0.15))
         ghosts = m.VGroup(*[page(0.42, 0.52, m.GREY_D).move_to(f[0]) for f in self.files])
@@ -243,7 +246,7 @@ class OneFileAtATime(Chapter):
         self.go(self.time, 0.25, m.FadeOut(runner))
 
         phone = m.VGroup(*[
-            m.VGroup(m.RoundedRectangle(width=3.6, height=0.8, corner_radius=0.2, color=m.GREY_B, stroke_width=2),
+            m.VGroup(m.RoundedRectangle(width=3.6, height=0.8, corner_radius=0.2, color=LABEL, stroke_width=2),
                      words("Where is my claim?", 27)) for _ in range(3)])
         for i, p in enumerate(phone):
             p.move_to([(-3.9, 0.0, 3.9)[i], (0.0, -1.9, -0.6)[i], 0])
@@ -254,7 +257,7 @@ class OneFileAtATime(Chapter):
             ("Outcome", "Claim status, next step and date in the portal"),
             ("Constraints", "No new personal data in the portal session"),
             ("Open question", "Do loss adjusters need access too?")])
-        talk = m.VGroup(person(1.0), words("idea", 26, HUMAN), m.DoubleArrow([-0.9, 0, 0], [0.9, 0, 0], color=DIM, buff=0, stroke_width=3),
+        talk = m.VGroup(person(1.0), words("idea", 26, HUMAN), m.DoubleArrow([-0.9, 0, 0], [0.9, 0, 0], color=LABEL, buff=0, stroke_width=3),
                         words("Claude", 34, AGENT, SERIF))
         talk[1].next_to(talk[0], m.DOWN, buff=0.15)
         talk[0:2].move_to([-2.2, -1.4, 0])
@@ -313,10 +316,10 @@ class OneFileAtATime(Chapter):
         # A glimpse of each remaining record.
         boxes = m.VGroup(*[m.VGroup(m.RoundedRectangle(width=1, height=1, corner_radius=0.12, color=HUMAN, stroke_width=3), tick(0.55)) for _ in range(4)]).arrange(m.RIGHT, buff=0.3)
         review = m.VGroup(words("agents check", 31, AGENT), tick(0.5, AGENT), person(0.9), words("a person approves", 31, HUMAN)).arrange(m.RIGHT, buff=0.35)
-        spark = m.VGroup(m.Line([-3, -0.8, 0], [3, -0.8, 0], color=DIM, stroke_width=2.5),
+        spark = m.VGroup(m.Line([-3, -0.8, 0], [3, -0.8, 0], color=LABEL, stroke_width=2.5),
                          m.VMobject(color=m.WHITE, stroke_width=4).set_points_as_corners(
                              [[-3 + 0.4 * i, v, 0] for i, v in enumerate((-.3, -.1, -.35, -.2, -.3, -.1, -.25, 0, .5, 1, .7, .1, -.2, -.1, -.3, -.2))]))
-        glimpses = [m.VGroup(g, words(t, 27, DIM).next_to(g, m.DOWN, buff=0.4)).move_to([0, -0.9, 0]) for g, t in
+        glimpses = [m.VGroup(g, words(t, 27, LABEL).next_to(g, m.DOWN, buff=0.4)).move_to([0, -0.9, 0]) for g, t in
                     ((boxes, "the diff, with every test passing"), (review, "the pull request and its findings"), (spark, "what happened in production"))]
         shown = None
         for i, g in zip((3, 4, 5), glimpses):
@@ -345,7 +348,7 @@ class OneFileAtATime(Chapter):
             p, q = spots[i], spots[j]
             d = (q - p) / np.linalg.norm(q - p)
             reach = lambda v: min(1.15 / max(abs(v[0]), 1e-6), 0.85 / max(abs(v[1]), 1e-6))
-            return m.Arrow(p + d * reach(d), q - d * reach(d), buff=0, stroke_width=4, color=DIM, tip_length=0.2)
+            return m.Arrow(p + d * reach(d), q - d * reach(d), buff=0, stroke_width=4, color=LABEL, tip_length=0.2)
         curved = m.VGroup(*[link(i, i + 1) for i in range(5)])
         back = link(5, 0).set_color(CHANGE)
         self.go(at("bend", 0.02), 2.6, *[m.Transform(a, b) for a, b in zip(stations, ring)],
@@ -354,7 +357,7 @@ class OneFileAtATime(Chapter):
         trail = m.VGroup()
         for i, (q, w, c) in enumerate([("Who asked?", "the intent", CHANGE), ("What was made?", "spec to code", AGENT), ("Who approved?", "the merges", HUMAN)]):
             y = 0.25 - 0.52 * i
-            trail.add(m.VGroup(seat(words(q, 27, DIM).move_to([-0.15, y, 0], aligned_edge=m.RIGHT), y), seat(words(w, 27, c).move_to([0.15, y, 0], aligned_edge=m.LEFT), y)))
+            trail.add(m.VGroup(seat(words(q, 27, LABEL).move_to([-0.15, y, 0], aligned_edge=m.RIGHT), y), seat(words(w, 27, c).move_to([0.15, y, 0], aligned_edge=m.LEFT), y)))
         head = words("The audit trail", 34, font=SERIF).move_to([0, 0.95, 0])
         self.go(at("trail", 0.06), 1.7, m.FadeIn(head), m.LaggedStart(
             *[m.Indicate(st[1][0], color=m.WHITE, scale_factor=1.25) for st in stations], lag_ratio=0.35))
@@ -378,8 +381,8 @@ class RedToGreen(Chapter):
             for t in ("write", "run the tests")])
         steps[0].move_to([-3.6, 0.9, 0])
         steps[1].move_to([3.6, 0.9, 0])
-        go = m.CurvedArrow(steps[0].get_top() + 0.1 * m.UP, steps[1].get_top() + 0.1 * m.UP, angle=-0.75, color=DIM, stroke_width=4)
-        ret = m.CurvedArrow(steps[1].get_bottom() + 0.1 * m.DOWN, steps[0].get_bottom() + 0.1 * m.DOWN, angle=-0.75, color=DIM, stroke_width=4)
+        go = m.CurvedArrow(steps[0].get_top() + 0.1 * m.UP, steps[1].get_top() + 0.1 * m.UP, angle=-0.75, color=LABEL, stroke_width=4)
+        ret = m.CurvedArrow(steps[1].get_bottom() + 0.1 * m.DOWN, steps[0].get_bottom() + 0.1 * m.DOWN, angle=-0.75, color=LABEL, stroke_width=4)
         self.go(0.2, 0.8, m.FadeIn(title))
         self.go(at("own", 0.35), 1.6, m.FadeIn(steps), m.Create(go), m.Create(ret))
         states = [(1, 0, 0, 1), (1, 1, 0, 1), (1, 1, 1, 1)]
@@ -387,12 +390,12 @@ class RedToGreen(Chapter):
         def results(state):
             g = m.VGroup()
             for ok in state:
-                c = m.GREEN_B if ok else BAD
-                box = m.RoundedRectangle(width=0.75, height=0.75, corner_radius=0.1, color=c, fill_color=c, fill_opacity=0.18, stroke_width=3)
+                c = HUMAN if ok else BAD
+                box = m.RoundedRectangle(width=0.75, height=0.75, corner_radius=0.1, color=c, fill_color=c, fill_opacity=TINT, stroke_width=3)
                 g.add(m.VGroup(box, (tick(0.42, c) if ok else cross(0.42, c)).move_to(box)))
             return g.arrange(m.RIGHT, buff=0.22).move_to([0, -2.0, 0])
         rows = [results(x) for x in states]
-        caption = words("four claim states, four tests", 25, DIM).next_to(rows[0], m.DOWN, buff=0.25)
+        caption = words("four claim states, four tests", 25, LABEL).next_to(rows[0], m.DOWN, buff=0.25)
         dot = light(steps[0].get_top() + 0.1 * m.UP, AGENT, 0.085).set_z_index(5)
         self.go(at("again", 0.0), 0.4, m.FadeIn(dot))
         times = (0.07, 0.32, 0.56)
@@ -407,7 +410,7 @@ class RedToGreen(Chapter):
 
         def snippet(name, text, x):
             sheet = page(5.7, 1.9)
-            return m.VGroup(sheet, mono(name, 24, DIM).move_to(sheet.get_corner(m.UL) + np.array([0.3, -0.35, 0]), aligned_edge=m.LEFT),
+            return m.VGroup(sheet, mono(name, 24, LABEL).move_to(sheet.get_corner(m.UL) + np.array([0.3, -0.35, 0]), aligned_edge=m.LEFT),
                             text).move_to([x, 0.85, 0])
 
         def code(value, color=m.WHITE):
@@ -420,10 +423,10 @@ class RedToGreen(Chapter):
         red = results((0,)).move_to([0, -1.3, 0])
         self.go(at("two"), 0.9, m.FadeOut(steps, go, ret, dot, rows[2], caption, who), m.FadeOut(title), m.FadeIn(q),
                 m.FadeIn(left, right, red))
-        good = code("approved", m.GREEN_B).move_to(left[2], aligned_edge=m.LEFT)
+        good = code("approved", HUMAN).move_to(left[2], aligned_edge=m.LEFT)
         keep = left[2].copy()
         green = results((1,)).move_to(red)
-        l1 = words("Fix the code", 30, m.GREEN_B).move_to([-3.3, -0.65, 0])
+        l1 = words("Fix the code", 30, HUMAN).move_to([-3.3, -0.65, 0])
         self.go(at("two", 0.5), 0.8, m.Transform(left[2], good), m.FadeIn(l1), m.FadeOut(red), m.FadeIn(green))
         ask = words("?", 60, CHANGE, SERIF).move_to([3.3, -0.65, 0])
         red2 = red.copy()
@@ -432,7 +435,7 @@ class RedToGreen(Chapter):
         green2 = green.copy()
         l2 = words("Change the test", 30, BAD).move_to(ask)
         self.go(at("cheat", 0.1), 0.9, m.Transform(right[2], bad), m.FadeOut(red2, ask), m.FadeIn(green2, l2))
-        wrong = words("Green, and still wrong", 28, DIM).next_to(green2, m.DOWN, buff=0.3)
+        wrong = words("Green, and still wrong", 28, LABEL).next_to(green2, m.DOWN, buff=0.3)
         self.go(self.time, 0.5, m.FadeIn(wrong))
 
         # The same nine actions meet an instruction, then a hook.
@@ -446,7 +449,7 @@ class RedToGreen(Chapter):
         note[1].move_to(note[0]).shift(0.08 * m.LEFT)
         self.go(at("advice"), 0.9, m.FadeOut(everything), m.FadeIn(t2, lane_names[0], rails[0]))
         self.go(at("advice", 0.24), 0.7, m.FadeIn(note, shift=0.2 * m.DOWN))
-        bar = m.Rectangle(width=0.22, height=1.5, color=HUMAN, fill_color=HUMAN, fill_opacity=0.6, stroke_width=2).move_to([0, lanes_y[1], 0])
+        bar = m.Rectangle(width=0.22, height=1.5, color=HUMAN, fill_color=HUMAN, fill_opacity=AREA, stroke_width=2).move_to([0, lanes_y[1], 0])
         verbs = m.VGroup(*[words(v, 27, c) for v, c in (("allow", m.WHITE), ("ask", HUMAN), ("block", BAD))]).arrange(m.RIGHT, buff=0.55)
         verbs.move_to([0, lanes_y[1] - 1.15, 0])
         self.go(at("hook"), 0.8, m.FadeIn(rails[1], lane_names[1], bar))
@@ -473,7 +476,7 @@ class RedToGreen(Chapter):
                 mark.add_updater(move)
                 movers.add(mark)
         self.add(movers)
-        illus = words("Illustration. Crosses are attempts to edit a test.", 22, DIM).to_corner(m.DR, buff=0.35)
+        illus = words("Illustration. Crosses are attempts to edit a test.", 22, LABEL).to_corner(m.DR, buff=0.35)
         self.go(at("both"), at("rule") - 0.4 - at("both"), go_t.animate(rate_func=m.linear).set_value(1), m.FadeIn(illus, run_time=0.6))
         movers.clear_updaters()
         self.remove(movers)
@@ -501,9 +504,9 @@ class ThePersonAtTheGate(Chapter):
         diff = m.VGroup()
         rng = np.random.default_rng(4)
         for i in range(9):
-            c = [m.GREY_B, m.GREEN_B, m.GREEN_B, m.GREY_B, m.RED_B, m.GREEN_B, m.GREY_B, m.GREEN_B, m.GREY_B][i]
-            sign = {m.GREEN_B: "+", m.RED_B: "−"}.get(c, " ")
-            line = m.Line([0, 0, 0], [rng.uniform(1.6, 3.2), 0, 0], color=c, stroke_width=7, stroke_opacity=0.6).move_to([-5.3, 1.6 - 0.4 * i, 0], aligned_edge=m.LEFT)
+            c = [LABEL, HUMAN, HUMAN, LABEL, BAD, HUMAN, LABEL, HUMAN, LABEL][i]
+            sign = {HUMAN: "+", BAD: "−"}.get(c, " ")
+            line = m.Line([0, 0, 0], [rng.uniform(1.6, 3.2), 0, 0], color=c, stroke_width=7).move_to([-5.3, 1.6 - 0.4 * i, 0], aligned_edge=m.LEFT)
             diff.add(line)
             if sign.strip():
                 diff.add(mono(sign, 24, c).move_to([-5.6, 1.6 - 0.4 * i, 0]))
@@ -512,7 +515,7 @@ class ThePersonAtTheGate(Chapter):
         passes = m.VGroup(*[words(t, 31, AGENT) for t in ("Bugs", "Security", "Matches the spec and plan")])
         passes.arrange(m.DOWN, buff=0.62, aligned_edge=m.LEFT).move_to([0.5, 0.6, 0], aligned_edge=m.LEFT)
         ticks = m.VGroup(*[tick(0.4, AGENT).next_to(p, m.LEFT, buff=0.3) for p in passes])
-        agent = words("Agents, on every change", 25, DIM).move_to([-0.05, 2.35, 0], aligned_edge=m.LEFT)
+        agent = words("Agents, on every change", 25, LABEL).move_to([-0.05, 2.35, 0], aligned_edge=m.LEFT)
         self.go(at("review"), 0.9, who.animate.scale(0.55).move_to([0.3, -1.75, 0]).set_opacity(0.35), m.FadeIn(sheet, diff, tag))
         self.go(at("review", 0.2), 0.6, m.FadeIn(agent))
         scan = m.Line([-6.0, 1.95, 0], [-1.9, 1.95, 0], color=AGENT, stroke_width=4)
@@ -529,7 +532,7 @@ class ThePersonAtTheGate(Chapter):
 
         y = -0.2
         t2 = heading("How far may the agent go?")
-        rail = m.Line([-6.3, y, 0], [6.3, y, 0], color=m.GREY_C, stroke_width=3)
+        rail = m.Line([-6.3, y, 0], [6.3, y, 0], color=GUIDE, stroke_width=3)
         zones = m.VGroup(*[seat(words(n, 31).move_to([x, 0, 0]), y + 1.5) for n, x in (("Development", -4.4), ("Staging", -0.6), ("Production", 4.5))])
         walls = m.DashedLine([-2.5, y - 1.0, 0], [-2.5, y + 1.0, 0], color=m.GREY_D)
         gate = m.VGroup(*[m.Line([2.2, y + k * 0.06, 0], [2.2, y + k * 1.05, 0], color=HUMAN, stroke_width=9) for k in (1, -1)])
@@ -580,13 +583,13 @@ class ThreeSigma(Chapter):
         n = len(data)
         lo, hi = mean - 4.4 * sd, mean + 4.6 * sd
         ax = m.Axes(x_range=[0, n, n], y_range=[lo, hi, hi - lo], x_length=8.2, y_length=4.9,
-                    axis_config={"color": m.GREY_B, "stroke_width": 2.5, "include_tip": False, "include_ticks": False}).move_to([-2.35, -0.35, 0])
+                    axis_config={"color": LABEL, "stroke_width": 2.5, "include_tip": False, "include_ticks": False}).move_to([-2.35, -0.35, 0])
         title = heading("Who notices when something drifts?")
-        yl = words("failed requests", 25, DIM).next_to(ax.c2p(0, hi), m.UP, buff=0.12).align_to(ax, m.LEFT)
-        xl = words("time", 25, DIM).next_to(ax, m.DOWN, buff=0.14)
+        yl = words("failed requests", 25, LABEL).next_to(ax.c2p(0, hi), m.UP, buff=0.12).align_to(ax, m.LEFT)
+        xl = words("time", 25, LABEL).next_to(ax, m.DOWN, buff=0.14)
         pts = [ax.c2p(i + 0.5, v) for i, v in enumerate(data)]
         self.go(0.2, 0.8, m.FadeIn(title))
-        self.go(at("live", 0.35), 0.8, m.FadeIn(ax, yl, xl, words("Synthetic data", 21, DIM).to_corner(m.DR, buff=0.3)))
+        self.go(at("live", 0.35), 0.8, m.FadeIn(ax, yl, xl, words("Synthetic data", 21, LABEL).to_corner(m.DR, buff=0.3)))
 
         def series(a, b):
             return m.VMobject(color=m.WHITE, stroke_width=3.2).set_points_as_corners(pts[a:b]).set_z_index(3)
@@ -595,31 +598,31 @@ class ThreeSigma(Chapter):
         level = lambda k: ax.c2p(0, mean + k * sd)[1]
         x0, x1 = ax.c2p(0, 0)[0], ax.c2p(n, 0)[0]
         avg = m.DashedLine([x0, level(0), 0], [x1, level(0), 0], color=m.WHITE, stroke_width=2)
-        cols = [m.TEAL_D, m.GOLD_D, m.RED_D]
+        cols = [TEAL, ORANGE, BAD]
         bands = m.VGroup()
         for k, c in enumerate(cols, 1):
             for sg in (1, -1):
-                bands.add(m.Rectangle(width=x1 - x0, height=abs(level(k) - level(k - 1)), stroke_width=0, fill_color=c, fill_opacity=0.26)
+                bands.add(m.Rectangle(width=x1 - x0, height=abs(level(k) - level(k - 1)), stroke_width=0, fill_color=c, fill_opacity=TINT)
                           .move_to([(x0 + x1) / 2, (level(sg * k) + level(sg * (k - 1))) / 2, 0]))
         edges = m.VGroup(*[m.Line([x0, level(k), 0], [x1, level(k), 0], color=c, stroke_width=2.5) for k, c in enumerate(cols, 1)])
-        now = m.DashedLine([pts[nb - 1][0], ax.c2p(0, lo)[1], 0], [pts[nb - 1][0], level(3) + 0.35, 0], color=DIM, stroke_width=2)
-        win = m.VGroup(words("baseline", 24, DIM).move_to([(x0 + pts[nb - 1][0]) / 2, level(-3) - 0.33, 0]),
-                       words("now", 24, DIM).move_to([(x1 + pts[nb - 1][0]) / 2, level(-3) - 0.33, 0]))
-        sig = m.VGroup(*[m.MathTex(rf"{k}\sigma", font_size=36, color=c).next_to([x1, level(k), 0], m.RIGHT, buff=0.14) for k, c in zip((1, 2, 3), (m.TEAL_B, m.GOLD_B, m.RED_B))])
+        now = m.DashedLine([pts[nb - 1][0], ax.c2p(0, lo)[1], 0], [pts[nb - 1][0], level(3) + 0.35, 0], color=LABEL, stroke_width=2)
+        win = m.VGroup(words("baseline", 24, LABEL).move_to([(x0 + pts[nb - 1][0]) / 2, level(-3) - 0.33, 0]),
+                       words("now", 24, LABEL).move_to([(x1 + pts[nb - 1][0]) / 2, level(-3) - 0.33, 0]))
+        sig = m.VGroup(*[m.MathTex(rf"{k}\sigma", font_size=36, color=c).next_to([x1, level(k), 0], m.RIGHT, buff=0.14) for k, c in zip((1, 2, 3), cols)])
         self.go(at("bands", 0.1), 0.8, m.Create(avg))
         for k, p in enumerate((0.62, 0.77, 0.87)):
             self.go(at("bands", p), 0.5, m.FadeIn(bands[2 * k:2 * k + 2], edges[k], sig[k]))
-        det = m.VGroup(words("Detection", 27, DIM), words("a plain script", 31)).arrange(m.DOWN, buff=0.16, aligned_edge=m.LEFT).move_to([3.1, 1.85, 0], aligned_edge=m.LEFT)
+        det = m.VGroup(words("Detection", 27, LABEL), words("a plain script", 31)).arrange(m.DOWN, buff=0.16, aligned_edge=m.LEFT).move_to([3.1, 1.85, 0], aligned_edge=m.LEFT)
         self.go(at("script", 0.05), 0.7, m.FadeIn(det, now, win))
 
         # The response widens with the size of the breach.
         px = 2.75
         tiers = []
-        for y, k, a, b, c in ((0.75, 1, "log it", "", m.TEAL_B), (-0.35, 2, "Claude diagnoses", "read only", m.GOLD_B), (-1.75, 3, "Claude may act", "by pull request, or\nan approved rollback", m.RED_B)):
+        for y, k, a, b, c in ((0.75, 1, "log it", "", TEAL), (-0.35, 2, "Claude diagnoses", "read only", ORANGE), (-1.75, 3, "Claude may act", "by pull request, or\nan approved rollback", BAD)):
             top = m.VGroup(m.MathTex(rf"{k}\sigma", font_size=38, color=c), words(a, 30)).arrange(m.RIGHT, buff=0.25).move_to([px, y, 0], aligned_edge=m.LEFT)
             g = m.VGroup(top)
             if b:
-                g.add(words(b, 23, DIM).next_to(top, m.DOWN, buff=0.16).align_to(top[1], m.LEFT))
+                g.add(words(b, 23, LABEL).next_to(top, m.DOWN, buff=0.16).align_to(top[1], m.LEFT))
             tiers.append(g)
         wide = max(t.get_right()[0] for t in tiers)
         assert wide < 6.95, wide
@@ -648,7 +651,7 @@ class ThreeSigma(Chapter):
         c, r = np.array([3.6, 0, 0]), 2.0
         ang = np.pi / 2 + np.pi / 6 - np.arange(6) * np.pi / 3
         nodes = m.VGroup(*[seat(words(nm, 26, font=SERIF).move_to(c + 1.3 * r * np.array([np.cos(a), np.sin(a), 0])), 2.4 * np.sin(a)) for nm, a in zip(STAGES, ang)])
-        loop = m.Circle(radius=1.75, color=DIM, stroke_width=3).move_to(c)
+        loop = m.Circle(radius=1.75, color=LABEL, stroke_width=3).move_to(c)
         beads = m.VGroup(*[m.Dot(c + 1.75 * np.array([np.cos(a), np.sin(a), 0]), radius=0.08) for a in ang])
         self.go(at("write", 0.5), 0.7, m.FadeIn(loop, beads, nodes))
         dot = light(beads[0].get_center(), CHANGE, 0.09).set_z_index(5)
@@ -675,16 +678,16 @@ class WhereToStart(Chapter):
         bar = pipeline(BUILD_FAST, y, left=left)
         title = heading("What about the other blocks?")
         self.go(0.2, 1.0, m.FadeIn(title, bar))
-        glow = m.VGroup(*[bar[i][0].copy().set_stroke(CHANGE, 5).set_fill(CHANGE, 0.14) for i in (0, 1, 3, 4)])
+        glow = m.VGroup(*[bar[i][0].copy().set_stroke(CHANGE, 5).set_fill(CHANGE, TINT) for i in (0, 1, 3, 4)])
         self.go(at("back", 0.68), 0.9, m.FadeIn(glow))
-        t1 = m.VGroup(words("write up an idea", 25, DIM), words("weeks to hours", 32, CHANGE)).arrange(m.DOWN, buff=0.18)
-        t2 = m.VGroup(words("wait for a first review", 25, DIM), words("within minutes", 32, CHANGE)).arrange(m.DOWN, buff=0.18)
+        t1 = m.VGroup(words("write up an idea", 25, LABEL), words("weeks to hours", 32, CHANGE)).arrange(m.DOWN, buff=0.18)
+        t2 = m.VGroup(words("wait for a first review", 25, LABEL), words("within minutes", 32, CHANGE)).arrange(m.DOWN, buff=0.18)
         t1.next_to(bar[0], m.DOWN, buff=0.5)
         t2.next_to(m.VGroup(bar[3], bar[4]), m.DOWN, buff=0.5)
         self.go(at("targets", 0.25), 0.8, m.FadeIn(t1))
         self.go(at("targets", 0.7), 0.8, m.FadeIn(t2))
-        exp = words("Expected, not guaranteed", 26, DIM).move_to([0, -1.2, 0])
-        git = m.VGroup(m.Line([-3.4, 0, 0], [3.4, 0, 0], color=DIM, stroke_width=3), m.Dot([-2.5, 0, 0], radius=0.11, color=CHANGE), m.Dot([2.5, 0, 0], radius=0.11, color=CHANGE)).set_y(-2.25)
+        exp = words("Expected, not guaranteed", 26, LABEL).move_to([0, -1.2, 0])
+        git = m.VGroup(m.Line([-3.4, 0, 0], [3.4, 0, 0], color=LABEL, stroke_width=3), m.Dot([-2.5, 0, 0], radius=0.11, color=CHANGE), m.Dot([2.5, 0, 0], radius=0.11, color=CHANGE)).set_y(-2.25)
         gl = m.VGroup(mono("intent.md", 24).next_to(git[1], m.DOWN, buff=0.18), mono("spec.md", 24).next_to(git[2], m.DOWN, buff=0.18),
                       words("time between two commits", 26, CHANGE).next_to(git[0], m.UP, buff=0.18))
         self.go(at("measure", 0.05), 0.6, m.FadeIn(exp))
@@ -697,7 +700,7 @@ class WhereToStart(Chapter):
         rows = m.VGroup()
         for i, (stage, text) in enumerate(items):
             yy = 0.15 - 0.68 * i
-            rows.add(m.VGroup(seat(words(STAGES[stage], 26, DIM).move_to([-2.9, yy, 0], aligned_edge=m.RIGHT), yy), m.Dot([-2.5, yy, 0], radius=0.07, color=CHANGE),
+            rows.add(m.VGroup(seat(words(STAGES[stage], 26, LABEL).move_to([-2.9, yy, 0], aligned_edge=m.RIGHT), yy), m.Dot([-2.5, yy, 0], radius=0.07, color=CHANGE),
                               seat(words(text, 31).move_to([-2.1, yy, 0], aligned_edge=m.LEFT), yy)))
         self.go(at("five", 0.0), 0.8, m.FadeOut(t1, t2, exp, git, gl), m.FadeOut(title), m.FadeIn(t3))
         for i, r in enumerate(rows):
@@ -708,7 +711,7 @@ class WhereToStart(Chapter):
         ang = np.pi / 2 + np.pi / 6 - np.arange(6) * np.pi / 3
         R, S = 3.6, 2.3
         pos = lambda a, k=1.0: np.array([R * k * np.cos(a), S * k * np.sin(a) + 0.1, 0])
-        loop = m.Ellipse(width=2 * R, height=2 * S, color=DIM, stroke_width=3).shift(0.1 * m.UP)
+        loop = m.Ellipse(width=2 * R, height=2 * S, color=LABEL, stroke_width=3).shift(0.1 * m.UP)
         nodes = m.VGroup()
         for nm, a in zip(STAGES, ang):
             w = words(nm, 30, font=SERIF)
@@ -728,7 +731,7 @@ class WhereToStart(Chapter):
         line1 = words("Agents carry the change.", 33, AGENT, SERIF)
         line2 = words("People stand at the gates.", 33, HUMAN, SERIF)
         m.VGroup(line1, line2).arrange(m.DOWN, buff=0.25).move_to([0, 0.1, 0])
-        credit = words("Based on “The AI-native SDLC playbook”, Anthropic", 21, DIM).to_edge(m.DOWN, buff=0.22)
+        credit = words("Based on “The AI-native SDLC playbook”, Anthropic", 21, LABEL).to_edge(m.DOWN, buff=0.22)
         end = self.length - 0.9
         t0 = self.time
         total = end - t0

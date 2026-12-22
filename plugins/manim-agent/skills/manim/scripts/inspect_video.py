@@ -119,6 +119,7 @@ def scan(path):
             "has_audio_stream": bool(container.streams.audio),
             "codec": ctx.name,
             "pixel_format": ctx.format.name if ctx.format else None,
+            "colour_matrix": {1: "bt709", 2: "untagged", 5: "bt601", 6: "bt601"}.get(int(ctx.colorspace), "other"),
             "review_intervals_seconds": intervals,
             "largest_change_seconds": round(change_time, 4),
         }

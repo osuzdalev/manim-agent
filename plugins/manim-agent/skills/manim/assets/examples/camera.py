@@ -56,7 +56,7 @@ class PushInReveal(MovingCameraScene):
         self.play(zoom_to(frame, W0 / 40, about=p, run_time=3, rate_func=linear))
         self.pause(1)  # 3. Hold: the camera stops before anything else changes.
         # 4. Focus by dimming, not by another move.
-        wiggle = Text("+ 0.004 sin 40x", font_size=30, color=YELLOW)
+        wiggle = Text("+ 0.004 sin 40x", font_size=30, color=PURE_YELLOW)
         wiggle.add_updater(lambda m: m.set(width=wiggle_w * frame.width / W0)
                            .next_to(caption, DOWN, buff=0.25 * frame.width / W0, aligned_edge=LEFT))
         wiggle_w = wiggle.width
@@ -80,7 +80,7 @@ class EasedOrbit(ThreeDScene):
                           resolution=(24, 24), fill_opacity=0.75,
                           checkerboard_colors=[BLUE_D, BLUE_E], stroke_width=0.3, stroke_color=BLUE_B)
         # Dot3D is depth-sorted; a flat Dot would draw on top of the surface from any angle.
-        peak = Dot3D(axes.c2p(0, 0, 1), radius=0.08, color=YELLOW)
+        peak = Dot3D(axes.c2p(0, 0, 1), radius=0.08, color=PURE_YELLOW)
         labels = VGroup(*[MathTex(s, font_size=36).move_to(axes.c2p(*pos))
                           for s, pos in (("x", (3.4, 0, 0)), ("y", (0, 3.4, 0)), ("z", (0, 0, 2.3)))])
         title = Text("Gaussian bump: an eased quarter orbit", font_size=28).to_corner(UL)

@@ -27,10 +27,10 @@ Use this reference for multi-scene videos and series. A single short animation n
 
 ## Semantic colour, defined once
 
-Keep the plugin's palette rule (black background, built-in colours). Map each *quantity* to one built-in colour in a single module, and use it everywhere, including inside TeX. Verified on 0.22.1: colour macros in a `TexTemplate` preamble render in colour and stay matchable as `{{ }}` parts.
+Use the [measured palette](colour.md) on black. Map each *quantity* to one of its colours in a single module, and use it everywhere, including inside TeX. Verified on 0.22.1: colour macros in a `TexTemplate` preamble render in colour and stay matchable as `{{ }}` parts.
 
 ```python
-ROLES = {"cT": ("T", BLUE), "cE": ("E", RED)}  # macro -> (symbol, colour)
+ROLES = {"cT": ("T", MAIN), "cE": ("E", BAD)}  # macro -> (symbol, colour)
 
 def semantic_template(roles=ROLES):
     t = TexTemplate()
@@ -68,7 +68,7 @@ Set defaults once (`Text.set_default(font=…)`, `MathTex.set_default(tex_templa
 ## Layering and attention
 
 - Use a deliberate `z_index` scale (background 0, content 1, highlights 2, overlays 3).
-- To dim: a full-frame black `Rectangle` at about 0.7–0.8 opacity under the focused objects, or `others.animate.set_opacity(0.25)`.
+- To dim: a full-frame black `Rectangle` at about 0.7–0.8 opacity under the focused objects, or `others.animate.set_opacity(DIM)`.
 - To emphasise: `SurroundingRectangle`, `BackgroundRectangle` behind text over busy regions, and `Indicate` / `Circumscribe` / `Flash` used sparingly.
 - Camera as a director: `frame.save_state()`, then `frame.animate.move_to(Group(a, b)).set(width=w)`, then `Restore(frame)`. Size elements relative to `frame.width`, and lay out a slide-like canvas the camera pans across. See [cinematography.md](cinematography.md).
 
