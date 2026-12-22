@@ -1,0 +1,36 @@
+# Manim Agent settings. Your copy lives at ~/.manim-agent/config.toml.
+# Any table here can be repeated in one film's film.toml to change just that film.
+
+[output]
+# Finished films, and nothing else, go here. "auto" is ~/Movies/Manim Agent on macOS, ~/Videos/Manim Agent elsewhere.
+folder = "auto"
+
+[render]
+width = 1920
+height = 1080
+fps = 30
+crf = 16          # lower is sharper and larger
+jobs = 0          # chapters rendered at once; 0 uses half of your CPU cores
+
+[style]
+language = "English"
+tone = "Patient and curious. Plain words, short sentences, one inference at a time."
+teaching = "3Blue1Brown: start from a concrete question, follow one object, let the picture answer."
+background = "#000000"
+title_font = "serif"
+text_font = "sans-serif"
+mono_font = "monospace"
+
+[voice]
+# engine: "kokoro" reads locally with the model setup installs, "command" runs your own program, "none" is silent.
+engine = "kokoro"
+name = "bass"     # deep British bass, or any Kokoro English voice: af_heart, bm_george, am_michael, ...
+speed = 0.96      # 0.65 to 1.14
+# For engine = "command": it must write a WAV to {out}. Example for macOS:
+# command = ["say", "-v", "Daniel", "-o", "{out}", "--data-format=LEI16@24000", "{text}"]
+command = []
+
+[sound]
+music = "piano"   # "piano" plays the soft chords a scene asks for; "none" removes them
+under_voice = 0.39
+loudness = -16    # LUFS of the finished film

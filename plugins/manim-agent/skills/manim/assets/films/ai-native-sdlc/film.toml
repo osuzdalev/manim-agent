@@ -1,0 +1,8 @@
+title = "When code stops being the bottleneck"
+file = "film.py"
+scenes = ["WhereTheTimeGoes", "TheQueue", "OneFileAtATime", "RedToGreen", "ThePersonAtTheGate", "ThreeSigma", "WhereToStart"]
+
+[style]
+title_font = "Charter"
+text_font = "Helvetica Neue"
+mono_font = "Menlo"

@@ -1,0 +1,279 @@
+"""manim-agent: set up, write, render, finish and clean up Manim films.
+
+Drafts stay in ~/.manim-agent/projects/NAME/.work and are replaced on every render.
+Only finished films reach the output folder.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+if sys.version_info < (3, 11):  # noqa: UP036 - run directly, this may meet an older system Python
+    sys.exit("Run this with Python 3.11 or newer, for example: uv run --no-project --python 3.12 " + sys.argv[0] + " setup")
+
+import settings as config
+import setup_runtime
+import studio
+
+HERE = Path(__file__).resolve().parent
+
+
+def locate(name):
+    """A project name, a path, or the current folder."""
+    here = Path(name).expanduser() if name else Path.cwd()
+    for path in (config.home() / "projects" / name, here) if name else (here,):
+        if (path / "film.toml").is_file():
+            return path.resolve()
+    raise ValueError(f"No film called {name}. List them with: manim-agent status" if name else "Name a project, or run this inside one.")
+
+
+def film(root):
+    data = config.read(root / "film.toml")
+    title, file, scenes = data.get("title"), data.get("file"), data.get("scenes")
+    if not (isinstance(title, str) and isinstance(file, str) and isinstance(scenes, list) and scenes):
+        raise ValueError(f"{root / 'film.toml'} needs a title, a file and a list of scenes")
+    return title, root / file, scenes
+
+
+def tool(environment, script, request, **kwargs):
+    interpreter = config.python(environment)
+    if not interpreter.is_file():
+        raise ValueError(f"The {environment} environment is not installed. Run: manim-agent setup")
+    env = {**os.environ, "MANIM_AGENT_HOME": str(config.home()), "PYTHONWARNINGS": "ignore", "PYTHONDONTWRITEBYTECODE": "1"}
+    return subprocess.run([str(interpreter), "-B", str(HERE / script)], input=json.dumps(request), text=True, env=env, check=False, **kwargs)
+
+
+def size(path):
+    return sum(p.lstat().st_size for p in path.rglob("*") if not p.is_dir()) if path.is_dir() else 0
+
+
+def human(n):
+    return f"{n / 1e9:.1f} GB" if n >= 1e9 else f"{n / 1e6:.0f} MB"
+
+
+def cmd_new(args):
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.name):
+        raise ValueError("Use letters, digits, dots and dashes in a project name")
+    folder = Path(args.at).expanduser() if args.at else config.home() / "projects"
+    root = studio.project(folder / args.name, args.example, args.title)
+    print(root)
+
+
+def voice_stamp(root, options):
+    return hashlib.sha256((root / "script.toml").read_bytes() + json.dumps(options["voice"]).encode()).hexdigest()
+
+
+def narrate(root, options):
+    if not (root / "script.toml").is_file():
+        raise ValueError(f"{root} has no script.toml. Its cue sheets are the scene JSON files.")
+    where = "voice" if options["voice"]["engine"] == "kokoro" else "render"
+    code = tool(where, "voice.py", {"project": str(root), "settings": options, "models": str(config.home() / "voice")}).returncode
+    if not code:
+        (root / ".work/voice/stamp").write_text(voice_stamp(root, options))
+    return code
+
+
+def cmd_voice(args):
+    root = locate(args.project)
+    return narrate(root, config.load(root))
+
+
+def cmd_render(args):
+    root = locate(args.project)
+    options = config.load(root)
+    _, file, scenes = film(root)
+    unknown = set(args.scenes) - set(scenes)
+    if unknown:
+        raise ValueError(f"Not in film.toml: {', '.join(sorted(unknown))}. Scenes: {', '.join(scenes)}")
+    if (root / "script.toml").is_file():
+        stamp = root / ".work/voice/stamp"
+        if not stamp.is_file() or stamp.read_text() != voice_stamp(root, options):
+            print("The script or voice changed, so reading it first.", flush=True)
+            if narrate(root, options):
+                return 1
+    kind = "final" if args.final else "draft"
+    jobs = args.jobs or options["render"]["jobs"] or max(1, (os.cpu_count() or 2) // 2)
+
+    def one(scene):
+        request = {"file": str(file), "scene": scene, "folder": str(root / ".work" / kind / scene), "settings": options, "final": args.final}
+        result = tool("render", "studio.py", request, capture_output=True)
+        print(result.stdout + (f"FAILED {scene}\n{result.stderr}" if result.returncode else ""), end="", flush=True)
+        return result.returncode
+
+    with ThreadPoolExecutor(jobs) as pool:
+        return max(pool.map(one, args.scenes or scenes))
+
+
+def cmd_finish(args):
+    root = locate(args.project)
+    options = config.load(root)
+    title, file, scenes = film(root)
+    movies = []
+    for scene in scenes:
+        folder = root / ".work/final" / scene
+        record = folder / "render.json"
+        if not record.is_file():
+            raise ValueError(f"{scene} has no final render. Run: manim-agent render {root.name} --final")
+        made = json.loads(record.read_text(encoding="utf-8"))
+        now = studio.fingerprint(root, file, scene, options)
+        if any(made[k] != now[k] for k in now):
+            raise ValueError(f"{scene} changed after its final render. Run: manim-agent render {root.name} --final {scene}")
+        movies.append(str(folder / f"{scene}.mp4"))
+    out = Path(options["output"]["folder"])
+    out.mkdir(parents=True, exist_ok=True)
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", title).strip(" .") or root.name
+    target, n = out / f"{name}.mp4", 2
+    while target.exists() and not args.replace:
+        target, n = out / f"{name} ({n}).mp4", n + 1
+    request = {"movies": movies, "sheets": [str(root / f"{s}.json") for s in scenes], "target": str(target), "loudness": options["sound"]["loudness"]}
+    code = tool("render", "finish.py", request).returncode
+    if not code and not args.keep_work:
+        freed = size(root / ".work")
+        shutil.rmtree(root / ".work")
+        print(f"Cleared {human(freed)} of drafts. The source is in {root}")
+    return code
+
+
+def works():
+    return sorted((config.home() / "projects").glob("*/.work"))
+
+
+def cmd_clean(args):
+    folders = [locate(args.project) / ".work"] if args.project else works()
+    total = 0
+    for folder in folders:
+        if folder.is_dir():
+            total += size(folder)
+            print(f"{'Would clear' if args.dry_run else 'Cleared'} {folder}  {human(size(folder))}")
+            if not args.dry_run:
+                shutil.rmtree(folder)
+    print(f"{human(total)} in all. Sources and finished films are untouched.")
+
+
+def cmd_status(args):
+    root = config.home()
+    print(f"{root}  (version {setup_runtime.version()})")
+    for name in ("render", "voice", "effects"):
+        print(f"  {name:8} {human(size(root / name)) if config.python(name).is_file() else 'not installed'}")
+    out = Path(config.load()["output"]["folder"])
+    print(f"Finished films: {out}")
+    for path in sorted((root / "projects").glob("*/film.toml")):
+        drafts = size(path.parent / ".work")
+        print(f"  {path.parent.name}" + (f"  ({human(drafts)} of drafts)" if drafts else ""))
+
+
+def cmd_doctor(args):
+    root, problems = config.home(), []
+    if not config.python("render").is_file():
+        raise ValueError("Not set up yet. Run: manim-agent setup")
+    options = config.load()
+    print(f"version    {setup_runtime.version()}\nhome       {root}\nfilms      {options['output']['folder']}")
+    probe = "import manim, av, cairo, manimpango, PIL; print(manim.__version__)"
+    result = subprocess.run([str(config.python("render")), "-W", "ignore", "-c", probe], capture_output=True, text=True, check=False)
+    print(f"manim      {result.stdout.strip() or 'broken'}")
+    if result.returncode:
+        problems.append("Manim does not import:\n" + result.stderr[-800:])
+    latex = shutil.which("latex") and shutil.which("dvisvgm")
+    print(f"latex      {'yes' if latex else 'no (formulas need it, plain text does not)'}")
+    engine = options["voice"]["engine"]
+    ready = engine == "none"
+    if engine == "command":
+        ready = bool(shutil.which(options["voice"]["command"][0]))
+    if engine == "kokoro":
+        ready = config.python("voice").is_file() and all((root / "voice" / n).is_file() for n in setup_runtime.MODELS)
+    print(f"voice      {engine} {options['voice']['name'] if engine == 'kokoro' else ''} {'ready' if ready else 'missing'}")
+    if not ready:
+        problems.append("The configured voice is not available. Run manim-agent setup, or change [voice] in config.toml.")
+    for name in ("render", "voice"):
+        if config.python(name).is_file() and not setup_runtime.env_ready(name):
+            problems.append(f"The {name} environment is out of date. Run: manim-agent setup")
+    print("\n".join(problems) or "Everything works.")
+    return bool(problems)
+
+
+def cmd_config(args):
+    if args.path:
+        print(config.home() / "config.toml")
+    else:
+        print(json.dumps(config.load(locate(args.project) if args.project else None), indent=2, ensure_ascii=False))
+
+
+def cmd_setup(args):
+    clients = None if args.client is None else [c for c in args.client if c != "none"]
+    setup_runtime.setup(yes=args.yes, dry_run=args.dry_run, voice=not args.no_voice, effects=args.effects,
+                        clients=clients, source=args.source, link=not args.no_link)  # fmt: skip
+
+
+def cmd_uninstall(args):
+    setup_runtime.uninstall(everything=args.everything)
+
+
+def parser():
+    top = argparse.ArgumentParser(prog="manim-agent", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    top.add_argument("--version", action="version", version=setup_runtime.version())
+    commands = top.add_subparsers(dest="command", required=True)
+
+    def add(name, function, text):
+        p = commands.add_parser(name, help=text, description=text)
+        p.set_defaults(run=function)
+        return p
+
+    p = add("setup", cmd_setup, "Install or update the private runtime. Shows a plan first.")
+    p.add_argument("--yes", action="store_true", help="Accept the plan")
+    p.add_argument("--dry-run", action="store_true", help="Only show the plan")
+    p.add_argument("--no-voice", action="store_true", help="Skip the local narrator (about 600 MB)")
+    p.add_argument("--effects", action="store_true", help="Add the optional voice effects")
+    p.add_argument("--client", action="append", choices=("claude", "codex", "none"), help="Register only here. Default: every one found")
+    p.add_argument("--source", default=setup_runtime.REPOSITORY, help="Plugin source: a GitHub repository or a local checkout")
+    p.add_argument("--no-link", action="store_true", help="Do not link the command into ~/.local/bin")
+    p = add("new", cmd_new, "Start a film.")
+    p.add_argument("name")
+    p.add_argument("--example", choices=studio.EXAMPLES, default="narrated", help="What to start from (default: narrated)")
+    p.add_argument("--title", help="Also the finished file's name")
+    p.add_argument("--at", help="Parent folder. Default: ~/.manim-agent/projects")
+    p = add("voice", cmd_voice, "Read script.toml, measure it and write the cue sheets.")
+    p.add_argument("project", nargs="?")
+    p = add("render", cmd_render, "Render scenes side by side. Drafts are 480p.")
+    p.add_argument("project")
+    p.add_argument("scenes", nargs="*")
+    p.add_argument("--final", action="store_true", help="Full quality, as set in config.toml")
+    p.add_argument("--jobs", type=int, default=0)
+    p = add("finish", cmd_finish, "Join the final scenes, put the film in the output folder, clear the drafts.")
+    p.add_argument("project")
+    p.add_argument("--replace", action="store_true", help="Overwrite the film of the same name")
+    p.add_argument("--keep-work", action="store_true", help="Keep the drafts")
+    p = add("clean", cmd_clean, "Delete drafts and working files. Never sources or finished films.")
+    p.add_argument("project", nargs="?")
+    p.add_argument("--dry-run", action="store_true")
+    p = add("config", cmd_config, "Print the settings in force.")
+    p.add_argument("project", nargs="?")
+    p.add_argument("--path", action="store_true", help="Print where your config.toml is")
+    add("status", cmd_status, "Show films, projects and disk use.")
+    add("doctor", cmd_doctor, "Check that everything works.")
+    p = add("uninstall", cmd_uninstall, "Remove the runtime. Keeps settings and projects.")
+    p.add_argument("--everything", action="store_true", help="Remove settings and projects too")
+    return top
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
+    try:
+        return int(args.run(args) or 0)
+    except subprocess.CalledProcessError as exc:
+        print(f"manim-agent: this step failed: {' '.join(map(str, exc.cmd))}", file=sys.stderr)
+    except (ValueError, OSError) as exc:
+        print(f"manim-agent: {exc}", file=sys.stderr)
+    except KeyboardInterrupt:
+        print("\nStopped.", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

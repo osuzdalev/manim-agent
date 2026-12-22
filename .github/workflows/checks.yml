@@ -1,0 +1,34 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      MANIM_AGENT_HOME: ${{ github.workspace }}/../agent-home
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff check .
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -yq build-essential python3-dev libcairo2-dev libpango1.0-dev
+      - name: Setup from the package, as a new user would
+        run: uvx --from . manim-agent setup --yes --no-voice --client none --no-link
+      - run: $MANIM_AGENT_HOME/render/.venv/bin/python -m unittest discover -s tests
+      - name: Make a silent film
+        run: |
+          printf '[voice]\nengine = "none"\n[render]\nwidth = 1280\nheight = 720\n[output]\nfolder = "%s"\n' "$RUNNER_TEMP/films" > "$MANIM_AGENT_HOME/config.toml"
+          A="$MANIM_AGENT_HOME/bin/manim-agent"
+          $A new squares && $A render squares --final && $A finish squares && $A status
+          test -s "$RUNNER_TEMP/films/Why odd numbers make squares.mp4"
+          test -s "$RUNNER_TEMP/films/Why odd numbers make squares.srt"
+          test ! -e "$MANIM_AGENT_HOME/projects/squares/.work"

@@ -1,0 +1,9 @@
+title = "Why odd numbers make squares"
+file = "film.py"
+scenes = ["TheGuess", "TheCorner"]
+
+# Change a setting for this film only, for example:
+# [voice]
+# name = "af_heart"
+# [style]
+# title_font = "Charter"

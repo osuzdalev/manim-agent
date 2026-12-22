@@ -1,0 +1,57 @@
+"""Where things live, and how the three layers of settings combine. Standard library only."""
+
+import os
+import sys
+import tomllib
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parents[1]
+DEFAULTS = SKILL / "assets/config.toml"
+ENGINES = ("kokoro", "command", "none")
+
+
+def home():
+    return Path(os.environ.get("MANIM_AGENT_HOME") or Path.home() / ".manim-agent").expanduser().resolve()
+
+
+def python(name):
+    """Interpreter of one private environment: render, voice or effects."""
+    return home() / name / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+
+
+def read(path):
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except tomllib.TOMLDecodeError as exc:
+        raise ValueError(f"{path} is not valid TOML: {exc}") from exc
+
+
+def load(project=None):
+    """Shipped defaults, then your config.toml, then the film's own film.toml."""
+    base = read(DEFAULTS)
+    layers = [home() / "config.toml"] + ([Path(project) / "film.toml"] if project else [])
+    for path in layers:
+        for table, values in read(path).items():
+            if table not in base:
+                if path.name == "film.toml":
+                    continue  # title, file, scenes
+                raise ValueError(f"Unknown setting [{table}] in {path}")
+            if not isinstance(values, dict):
+                raise ValueError(f"[{table}] in {path} must be a table")
+            for key, value in values.items():
+                if key not in base[table]:
+                    raise ValueError(f"Unknown setting {table}.{key} in {path}")
+                old = base[table][key]
+                number = isinstance(old, (int, float)) and isinstance(value, (int, float))
+                if type(old) is not type(value) and not number or isinstance(value, bool):
+                    raise ValueError(f"{table}.{key} in {path} should look like {old!r}")
+                base[table][key] = value
+    if base["voice"]["engine"] not in ENGINES:
+        raise ValueError(f"voice.engine must be one of {', '.join(ENGINES)}")
+    if base["voice"]["engine"] == "command" and "{out}" not in " ".join(base["voice"]["command"]):
+        raise ValueError("voice.command needs a program and an {out} placeholder")
+    folder = base["output"]["folder"]
+    if folder == "auto":
+        folder = Path.home() / ("Movies" if sys.platform == "darwin" else "Videos") / "Manim Agent"
+    base["output"]["folder"] = str(Path(folder).expanduser())
+    return base

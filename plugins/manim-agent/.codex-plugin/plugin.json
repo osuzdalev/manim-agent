@@ -1,0 +1,43 @@
+{
+  "name": "manim-agent",
+  "version": "0.3.0",
+  "description": "Ask your coding agent for a 3Blue1Brown-style video. It writes, narrates, renders and checks it on your machine.",
+  "author": {
+    "name": "osuzdalev",
+    "url": "https://github.com/osuzdalev"
+  },
+  "homepage": "https://github.com/osuzdalev/manim-agent",
+  "repository": "https://github.com/osuzdalev/manim-agent",
+  "license": "MIT",
+  "keywords": [
+    "manim",
+    "animation",
+    "education",
+    "visualization",
+    "narration",
+    "3blue1brown",
+    "agent-skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Manim Agent",
+    "shortDescription": "Ideas in motion",
+    "longDescription": "Turn a question into a narrated Manim Community film. Your agent writes the lesson, reads it with a local voice, times every animation to the words, renders, looks at its own frames and delivers one clean MP4.",
+    "developerName": "osuzdalev",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/osuzdalev/manim-agent",
+    "defaultPrompt": [
+      "Make a two-minute video on why odd numbers add up to squares.",
+      "Turn this article into a 3Blue1Brown-style explainer.",
+      "Improve the pacing and reasoning of my Manim scene."
+    ],
+    "logo": "./assets/logo.svg",
+    "logoDark": "./assets/logo.svg",
+    "composerIcon": "./assets/logo.svg",
+    "composerIconDark": "./assets/logo.svg"
+  }
+}

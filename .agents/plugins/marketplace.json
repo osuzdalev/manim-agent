@@ -1,0 +1,20 @@
+{
+  "name": "manim-agent",
+  "interface": {
+    "displayName": "Manim Agent"
+  },
+  "plugins": [
+    {
+      "name": "manim-agent",
+      "source": {
+        "source": "local",
+        "path": "./plugins/manim-agent"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

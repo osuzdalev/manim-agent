@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "manim-agent"
+version = "0.3.0"
+description = "Skills and tools that let a coding agent make 3Blue1Brown-style videos with Manim Community Edition"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "plugins/manim-agent/THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+manim-agent = "manim_agent:main"
+
+[project.urls]
+Repository = "https://github.com/osuzdalev/manim-agent"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/manim_agent"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"plugins/manim-agent" = "manim_agent/plugin"
+
+[tool.ruff]
+line-length = 160
+extend-exclude = ["plugins/manim-agent/skills/manim/assets/examples/gallery"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+"plugins/manim-agent/skills/manim/assets/**" = ["E402", "E731", "E741", "B023", "B905", "I001", "F403", "F405"]
+"examples/**" = ["B905", "E402", "F403", "F405"]

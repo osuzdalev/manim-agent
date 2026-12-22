@@ -1,0 +1,297 @@
+# One table per scene, one line per thought. A scene waits for a line by its key.
+# pause: silence before the line, in seconds. say: how to pronounce it, when that differs from the caption.
+
+[[chapter]]
+scene = "WhereTheTimeGoes"
+tail = 1.2
+
+[[chapter.line]]
+key = "one"
+pause = 0.6
+text = "Here is one change to a piece of software, on its way from an idea to production."
+
+[[chapter.line]]
+key = "stages"
+pause = 0.5
+text = "It gets planned, designed, built, tested and deployed. Say that takes twelve weeks."
+
+[[chapter.line]]
+key = "suppose"
+pause = 0.6
+text = "Now suppose an AI agent makes the building ten times faster."
+
+[[chapter.line]]
+key = "guess"
+pause = 0.4
+text = "How much sooner does the change arrive?"
+
+[[chapter.line]]
+key = "shrink"
+pause = 2.6
+text = "Four weeks of building shrink to two days. Everything around it keeps its length."
+
+[[chapter.line]]
+key = "total"
+pause = 0.6
+text = "So the twelve weeks become eight point four. Ten times faster at coding is only about one point four times faster overall."
+
+[[chapter.line]]
+key = "instant"
+pause = 0.7
+text = "Even if the code were instant, you would still wait eight weeks."
+
+[[chapter.line]]
+key = "moved"
+pause = 0.6
+text = "So the bottleneck has moved. It now sits in the steps on either side of the code."
+
+[[chapter]]
+scene = "TheQueue"
+tail = 1.2
+
+[[chapter.line]]
+key = "fill"
+pause = 0.5
+text = "And those steps don't just stay slow. They fill up."
+
+[[chapter.line]]
+key = "flat"
+pause = 0.5
+text = "Say a team opens four changes a day, and can carefully review four a day. Nothing piles up."
+
+[[chapter.line]]
+key = "agents"
+pause = 0.7
+text = "Now give the team agents. Twelve changes arrive each day. The reviewers still manage four."
+
+[[chapter.line]]
+key = "ask"
+pause = 0.5
+text = "After ten days, how many are waiting?"
+
+[[chapter.line]]
+key = "eighty"
+pause = 2.8
+text = "Eighty. And the gap between these two lines keeps on growing."
+
+[[chapter.line]]
+key = "choice"
+pause = 0.7
+text = "You could let the queue build, or wave code through without really reading it. Neither is acceptable."
+
+[[chapter.line]]
+key = "answer"
+pause = 0.7
+text = "The playbook's answer is not to drop the controls. It keeps what they are for, and changes how they are enforced."
+
+[[chapter]]
+scene = "OneFileAtATime"
+tail = 1.6
+
+[[chapter.line]]
+key = "commit"
+pause = 0.6
+text = "Start with the handoffs. Here, every stage ends by committing a record, and the next stage begins by reading it."
+
+[[chapter.line]]
+key = "phone"
+pause = 0.7
+text = "Follow our change. An insurance company's customers keep phoning to ask where their claim is."
+
+[[chapter.line]]
+key = "intent"
+pause = 0.5
+text = "The person with the idea talks it through with Claude, and corrects the result. That becomes intent.md: what is wanted, why, and within which limits."
+say = "The person with the idea talks it through with Claude, and corrects the result. That becomes intent dot M D. What is wanted, why, and within which limits."
+
+[[chapter.line]]
+key = "spec"
+pause = 0.8
+text = "From that, Claude drafts a spec, with the company's policies applied as it writes. Concerns are flagged, for a person to settle."
+
+[[chapter.line]]
+key = "plan"
+pause = 0.8
+text = "Then a plan. Which files change, in what order, and which test will prove it."
+
+[[chapter.line]]
+key = "risk"
+pause = 0.6
+text = "Look at the risk. The claims system allows only fifty requests a second, so this panel has to cache."
+
+[[chapter.line]]
+key = "cheap"
+pause = 0.6
+text = "Caught here, that costs one edit to a document. Caught after the code is written, it means rework."
+
+[[chapter.line]]
+key = "rest"
+pause = 0.8
+text = "Next come the code and its tests, then the review, and then a record of what happens in production."
+
+[[chapter.line]]
+key = "bend"
+pause = 0.6
+text = "And that last record can become the next intent. The line bends into a loop."
+
+[[chapter.line]]
+key = "trail"
+pause = 0.8
+text = "Read the records in order, and you have the audit trail. Who asked, what the agent produced, and who approved it."
+
+[[chapter]]
+scene = "RedToGreen"
+tail = 1.4
+
+[[chapter.line]]
+key = "own"
+pause = 0.5
+text = "Now, the checking. Give the agent a way to test its own work."
+
+[[chapter.line]]
+key = "again"
+pause = 0.4
+text = "It writes, runs the tests, sees a failure, and tries again. By the time a person looks, everything is green."
+
+[[chapter.line]]
+key = "two"
+pause = 0.8
+text = "But there are two ways to turn a red test green. Fixing the code is one. What's the other?"
+
+[[chapter.line]]
+key = "cheat"
+pause = 2.6
+text = "You could change the test."
+
+[[chapter.line]]
+key = "advice"
+pause = 0.9
+text = "So you write an instruction: fix the code, not the test. That is advice. The agent will usually follow it."
+
+[[chapter.line]]
+key = "hook"
+pause = 0.6
+text = "A hook is different. It's a small script that runs before a matching action, and it can allow, ask, or block."
+
+[[chapter.line]]
+key = "both"
+pause = 0.6
+text = "Send the same actions through both. Advice makes a violation rare. The hook checks each one, every time."
+
+[[chapter.line]]
+key = "rule"
+pause = 2.2
+text = "So put your knowledge into skills. And put the rules that must always hold into hooks."
+
+[[chapter]]
+scene = "ThePersonAtTheGate"
+tail = 1.4
+
+[[chapter.line]]
+key = "where"
+pause = 0.5
+text = "So where does a person still belong?"
+
+[[chapter.line]]
+key = "review"
+pause = 0.5
+text = "In review, agents make the same passes over every change. Bugs. Security. Does it match the spec and the plan?"
+
+[[chapter.line]]
+key = "judge"
+pause = 0.5
+text = "That leaves people the question that needs judgment. Is this the right change, at an acceptable risk?"
+
+[[chapter.line]]
+key = "free"
+pause = 0.8
+text = "Then it ships. In development, the agent deploys freely. At the production gate, it prepares the release, and stops."
+
+[[chapter.line]]
+key = "sign"
+pause = 1.0
+text = "A named release manager has to authorize it. The agent that wrote the code has no way to approve it."
+
+[[chapter]]
+scene = "ThreeSigma"
+tail = 1.5
+
+[[chapter.line]]
+key = "live"
+pause = 0.5
+text = "Once the change is live, who notices if something drifts?"
+
+[[chapter.line]]
+key = "metric"
+pause = 0.5
+text = "Here is one number from production: the share of requests that fail."
+
+[[chapter.line]]
+key = "bands"
+pause = 0.5
+text = "Find its usual average, and its usual spread. Then mark one sigma, two, and three."
+
+[[chapter.line]]
+key = "script"
+pause = 0.6
+text = "An ordinary script watches these bands. There is no AI in the detection."
+
+[[chapter.line]]
+key = "log"
+pause = 0.6
+text = "Past one sigma, it writes a log entry."
+
+[[chapter.line]]
+key = "diagnose"
+pause = 0.5
+text = "Past two, it calls Claude, which may read and diagnose, but change nothing."
+
+[[chapter.line]]
+key = "act"
+pause = 0.5
+text = "Past three, Claude may act. But only by opening a pull request, or by running a rollback that was approved in advance."
+
+[[chapter.line]]
+key = "write"
+pause = 0.8
+text = "Then it writes up what it found, as a new intent.md. The loop has started again, and nobody had to start it."
+say = "Then it writes up what it found, as a new intent dot M D. The loop has started again, and nobody had to start it."
+
+[[chapter.line]]
+key = "triage"
+pause = 0.6
+text = "A person still decides what happens next. They can fix it now, schedule it, or dismiss it."
+
+[[chapter]]
+scene = "WhereToStart"
+tail = 5.4
+
+[[chapter.line]]
+key = "back"
+pause = 0.5
+text = "So, back to our twelve weeks. Faster coding shrank one block. The loop goes after the others."
+
+[[chapter.line]]
+key = "targets"
+pause = 0.6
+text = "The playbook expects writing up an idea to fall from weeks to hours, and a first review to arrive within minutes."
+
+[[chapter.line]]
+key = "measure"
+pause = 0.5
+text = "Those are expectations, so measure them. Your commits already carry the timestamps."
+
+[[chapter.line]]
+key = "five"
+pause = 0.7
+text = "Where do you begin? These five practices need nothing else in place first."
+
+[[chapter.line]]
+key = "pick"
+pause = 1.6
+text = "Pick one that sits beside your longest wait."
+
+[[chapter.line]]
+key = "end"
+pause = 0.9
+text = "Agents carry the change around the loop. People stand at the gates."

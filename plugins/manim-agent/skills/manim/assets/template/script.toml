@@ -1,0 +1,36 @@
+# One [[chapter]] per scene, one line per thought. The scene waits for a line by its key.
+# pause: silence before the line, in seconds. Leave a long one after a question.
+# say: how to pronounce the line, when that differs from the caption.
+
+[[chapter]]
+scene = "TheGuess"
+tail = 1.0
+
+[[chapter.line]]
+key = "add"
+pause = 0.6
+text = "Add up the odd numbers. One. One plus three. One plus three plus five."
+
+[[chapter.line]]
+key = "look"
+pause = 0.6
+text = "One, four, nine. Can you see what comes next?"
+
+[[chapter]]
+scene = "TheCorner"
+tail = 2.0
+
+[[chapter.line]]
+key = "start"
+pause = 0.5
+text = "Start with a single tile. Wrap three around its corner, and you have a bigger square."
+
+[[chapter.line]]
+key = "wrap"
+pause = 0.5
+text = "Wrap five around that one. Then seven."
+
+[[chapter.line]]
+key = "why"
+pause = 0.6
+text = "Each layer needs one tile more on both sides. That is why it always takes the next odd number."

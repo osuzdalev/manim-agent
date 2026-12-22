@@ -1,0 +1,19 @@
+{
+  "name": "manim-agent",
+  "owner": {
+    "name": "osuzdalev",
+    "url": "https://github.com/osuzdalev"
+  },
+  "metadata": {
+    "description": "Ask your coding agent for a 3Blue1Brown-style video. It writes, narrates, renders and checks it on your machine."
+  },
+  "plugins": [
+    {
+      "name": "manim-agent",
+      "source": "./plugins/manim-agent",
+      "description": "Ask your coding agent for a 3Blue1Brown-style video. It writes, narrates, renders and checks it on your machine.",
+      "version": "0.3.0",
+      "category": "development"
+    }
+  ]
+}

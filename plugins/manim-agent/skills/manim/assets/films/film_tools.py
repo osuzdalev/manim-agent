@@ -1,0 +1,314 @@
+"""Small CE helpers for explanatory films. No external fonts or media required.
+
+Fonts, background and music follow the settings that `manim-agent render` passes in.
+The file also works alone, with the defaults below.
+"""
+
+import json
+import os
+import tempfile
+import wave
+from itertools import pairwise
+from pathlib import Path
+
+import manim as m
+import numpy as np
+
+SETTINGS = json.loads(os.environ.get("MANIM_AGENT_SETTINGS") or "{}")
+STYLE = {"title_font": "serif", "text_font": "sans-serif", "mono_font": "monospace", "background": "#000000"}
+STYLE |= SETTINGS.get("style", {})
+SOUND = {"music": "piano", "under_voice": 0.39} | SETTINGS.get("sound", {})
+SERIF, SANS, MONO = STYLE["title_font"], STYLE["text_font"], STYLE["mono_font"]
+m.config.background_color = STYLE["background"]
+
+
+def title(words, y=3.23, size=47):
+    """Use a book face for the question, leaving the diagram most of the frame."""
+    return fit(m.Text(words, font=SERIF, font_size=size), 12.9).set_y(y)
+
+
+def label(words, size=27, color=m.WHITE):
+    return m.Text(words, font=SANS, font_size=size, color=color)
+
+
+def words(text, size=28, color=m.WHITE, font=SANS, **kw):
+    """Lay text out large, then scale. Pango spaces small glyphs unevenly."""
+    t = m.Text(text, font=font, font_size=size * 4, color=color, **kw).scale(0.25)
+    glyphs = "".join(text.split())
+    t.sits_on = next((i for i, c in enumerate(glyphs) if c not in "gjpqy,;_()Q→"), 0)
+    t.point_size = size
+    return t
+
+
+def seat(t, y):
+    """Centre a label by its baseline, so descenders do not lift a word above its neighbours."""
+    return t.shift(m.UP * (y - 0.0036 * t.point_size - t[t.sits_on].get_bottom()[1]))
+
+
+def mono(text, size=26, color=m.WHITE):
+    return words(text, size, color, MONO)
+
+
+def heading(text, size=42):
+    return words(text, size, font=SERIF).set_y(3.3)
+
+
+def person(height=0.6, color=m.GREEN_B):
+    head = m.Circle(radius=0.2, color=color, fill_color=color, fill_opacity=1, stroke_width=0)
+    body = m.ArcPolygon(
+        [-0.38, 0, 0], [0.38, 0, 0], color=color, fill_color=color, fill_opacity=1, stroke_width=0,
+        arc_config=[{"angle": 0}, {"angle": m.PI}],
+    )
+    # Keep only the outline. The arcs inside ArcPolygon turn white under set_opacity.
+    body = m.VMobject(color=color, fill_color=color, fill_opacity=1, stroke_width=0).set_points(body.points)
+    body.next_to(head, m.DOWN, buff=0.06)
+    return m.VGroup(head, body).scale_to_fit_height(height)
+
+
+def tick(size=0.3, color=m.GREEN_B):
+    return m.VMobject(color=color, stroke_width=5).set_points_as_corners(
+        [[-0.5, 0, 0], [-0.12, -0.38, 0], [0.55, 0.45, 0]]).scale(size)
+
+
+def cross(size=0.3, color=m.RED_B):
+    return m.VGroup(
+        m.Line([-0.4, -0.4, 0], [0.4, 0.4, 0], color=color, stroke_width=5),
+        m.Line([-0.4, 0.4, 0], [0.4, -0.4, 0], color=color, stroke_width=5),
+    ).scale(size)
+
+
+def page(width, height, color=m.GREY_B):
+    """A sheet with a folded corner."""
+    c = min(0.34, height * 0.28)
+    w, h = width / 2, height / 2
+    sheet = m.Polygon([-w, -h, 0], [w, -h, 0], [w, h - c, 0], [w - c, h, 0], [-w, h, 0],
+                      color=color, fill_color=m.GREY_E, fill_opacity=0.55, stroke_width=2.4)
+    fold = m.VMobject(color=color, stroke_width=2.4).set_points_as_corners(
+        [[w - c, h, 0], [w - c, h - c, 0], [w, h - c, 0]])
+    return m.VGroup(sheet, fold)
+
+
+def fit(obj, width):
+    if obj.width > width:
+        obj.scale_to_fit_width(width)
+    return obj
+
+
+def light(point, color=m.YELLOW, radius=0.075):
+    """A stable, bright core with a soft falloff. Keep the centre on the model."""
+    rings = m.VGroup(
+        *[
+            m.Dot(point, radius=radius * k, color=color, fill_opacity=opacity)
+            for k, opacity in [(5.5, 0.035), (3.9, 0.055), (2.6, 0.115), (1.7, 0.22), (1, 1)]
+        ]
+    )
+    rings.add(m.Dot(point, radius=radius * 0.48, color=m.WHITE))
+    return rings
+
+
+def segments(obj, starts, ends):
+    """Batch independent 3D segments as disjoint cubic subpaths in a Cairo VMobject."""
+    starts, ends = np.asarray(starts, float), np.asarray(ends, float)
+    if starts.shape != ends.shape or starts.ndim != 2 or starts.shape[1] != 3:
+        raise ValueError("Expected two arrays of shape (n, 3)")
+    delta = (ends - starts) / 3
+    return obj.set_points(np.stack([starts, starts + delta, ends - delta, ends], axis=1).reshape(-1, 3))
+
+
+def ramp(value, lo=0.0, hi=1.0):
+    """Quintic ease with an explicit interval, scalar or vector."""
+    u = np.clip((value - lo) / (hi - lo), 0.0, 1.0)
+    return u**3 * (10.0 + u * (-15.0 + u * 6.0))
+
+
+def captions(scene, lines):
+    """Author optional SRT descriptions on the same clock as the animation."""
+    end = 0
+    for start, stop, words in lines:
+        if start < end or stop <= start:
+            raise ValueError("Caption times must be increasing and disjoint")
+        scene.add_subcaption(words, duration=stop - start, offset=start)
+        end = stop
+
+
+class Score:
+    """An original stereo cue sheet, synthesized in memory at 48 kHz.
+
+    Call play() before the first animation. CE can skip add_sound immediately
+    after a cached play. FILM_AUDIO=0 mutes the film. FILM_AUDIO=score omits voice.
+    """
+
+    rate = 48_000
+
+    def __init__(self, duration):
+        self.samples = np.zeros((round(self.rate * duration), 2), np.float32)
+
+    def mix(self, start, mono, pan=0.0):
+        i = round(start * self.rate)
+        if i < 0 or i >= len(self.samples) or abs(pan) > 1:
+            raise ValueError("Check cue position and pan")
+        n = min(len(mono), len(self.samples) - i)
+        gains = np.sqrt([1 - pan, 1 + pan])
+        self.samples[i : i + n] += mono[:n, None] * gains
+
+    def harmony(self, start, notes, *, duration=2.8, level=0.084, pan=0.0, spread=0.12):
+        """One soft electric-piano sonority for one event. No backing rhythm.
+
+        notes contains simultaneous MIDI pitches. Energy normalization keeps a
+        denser chord from crowding the voice. Partial amplitudes decay faster
+        than the fundamental. No external instruments, samples or clicks.
+        """
+        if len(notes) == 0 or duration <= 0 or not 0 < level <= 1:
+            raise ValueError("Check pitches, level and duration")
+        if SOUND["music"] == "none":
+            return
+        t = np.arange(round(self.rate * duration)) / self.rate
+        env = ramp(t, 0, 0.029) * ramp(duration - t, 0, min(0.52, duration / 2))
+        env *= np.exp(-2.7 * t / duration)
+        for i, midi in enumerate(notes):
+            f = 440 * 2 ** ((midi - 69) / 12)
+            phase = np.pi * 2 * f * t
+            # Warm fundamental with a soft tine that recedes into the note.
+            tone = np.sin(phase + 0.38 * np.exp(-3.9 * t) * np.sin(phase * 2))
+            tone += 0.13 * np.exp(-1.9 * t) * np.sin(phase * 2.001)
+            tone += 0.053 * np.exp(-5.1 * t) * np.sin(phase * 5.012)
+            mono = level * env * tone / np.sqrt(len(notes))
+            offset = 0 if len(notes) == 1 else 2 * i / (len(notes) - 1) - 1
+            place = np.clip(pan + spread * offset, -1, 1)
+            self.mix(start, mono, place)
+            # Quiet early room reflections. They never serve as a beat.
+            for delay, gain in ((0.039, 0.092), (0.057, 0.062), (0.088, 0.038)):
+                if start + delay < len(self.samples) / self.rate:
+                    self.mix(start + delay, gain * mono, -place)
+
+    def growing_chord(self, times, pitches, *, level=0.12, release=3.0, spread=0.4):
+        """Add one pitch per visual event. Gently retire the previous voicing.
+
+        Keeping each cue in its own buffer avoids cancellation when a shared
+        pitch returns partway through a previous note's decay. Other sounds
+        on the master track stay untouched.
+        """
+        if len(times) == 0 or len(times) != len(pitches):
+            raise ValueError("Provide one pitch for each onset")
+        if any(not np.isfinite(t) for t in times) or any(b <= a for a, b in pairwise(times)):
+            raise ValueError("Cue times must increase")
+        for i, t in enumerate(times):
+            duration = release if i == len(times) - 1 else 2.4
+            chunk = Score(duration)
+            chunk.harmony(0, pitches[: i + 1], level=level, duration=duration, spread=spread)
+            if i + 1 < len(times):
+                gap = times[i + 1] - t
+                x = np.arange(len(chunk.samples)) / self.rate
+                chunk.samples *= ramp(gap - x, 0, min(0.23, gap / 3))[:, None]
+            start = round(t * self.rate)
+            if start < 0 or start >= len(self.samples):
+                raise ValueError("A chord starts outside the film")
+            n = min(len(chunk.samples), len(self.samples) - start)
+            self.samples[start : start + n] += chunk.samples[:n]
+
+    def play(self, scene, *, under_voice=None):
+        under_voice = SOUND["under_voice"] if under_voice is None else under_voice
+        folder = Path(__file__).resolve().parent
+        name = type(scene).__name__
+        script = folder / f"{name}.json"
+        if script.is_file():
+            cues = json.loads(script.read_text(encoding="utf-8"))
+            if round(cues["duration"] * self.rate) != len(self.samples):
+                raise ValueError(f"{name} has a different script and score length")
+            captions(scene, cues["lines"])
+
+        if os.environ.get("FILM_AUDIO") == "0" or m.config.dry_run:
+            return
+        recording = folder / "voice" / f"{name}.wav"
+        if not recording.is_file():  # your own take comes before the generated one
+            recording = folder / ".work/voice" / f"{name}.wav"
+        voiced = recording.is_file() and os.environ.get("FILM_AUDIO") != "score"
+        if not voiced and not np.any(self.samples):
+            return
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "score.wav"
+            self.write_wav(path, recording if voiced else None, under_voice=under_voice)
+            scene.add_sound(str(path))
+
+    def write_wav(self, path, recording=None, *, under_voice=0.30):
+        """Render the same audio independently when only a voice take has changed."""
+        audio = self.samples.copy()
+        if recording is not None:
+            with wave.open(str(recording), "rb") as src:
+                channels = src.getnchannels()
+                if channels not in (1, 2) or src.getsampwidth() != 2:
+                    raise ValueError(
+                        "Supply a mono or stereo 16-bit PCM WAV. Use --timed for a monster voice."
+                    )
+                duration = src.getnframes() / src.getframerate()
+                if duration > len(audio) / self.rate + 0.001:
+                    raise ValueError("The narration would be cut off. Retime the film.")
+                factor = self.rate / src.getframerate()
+                pcm = src.readframes(src.getnframes())
+                voice = np.frombuffer(pcm, dtype="<i2").reshape(-1, channels) / 32768
+            if len(voice) == 0 or not np.any(voice):
+                raise ValueError("Empty narration file")
+            # Leave headroom for both sources. A full mix can be rendered with
+            # nothing installed beyond CE and the supplied PCM recording.
+            audio *= under_voice
+            t = np.arange(min(round(len(voice) * factor), len(audio))) / factor
+            grid = np.arange(len(voice))
+            if channels == 1:
+                audio[: len(t)] += np.interp(t, grid, voice[:, 0])[:, None]
+            else:
+                for column in range(2):
+                    audio[: len(t), column] += np.interp(t, grid, voice[:, column])
+        fade = min(round(0.35 * self.rate), len(audio))
+        audio[-fade:] *= np.linspace(1, 0, fade)[:, None]
+        peak = np.max(np.abs(audio))
+        if not np.isfinite(peak) or peak == 0:
+            raise ValueError("Empty or invalid score")
+        audio *= min(1.0, 0.8 / peak)
+        with Path(path).open("xb") as raw, wave.open(raw, "wb") as file:
+            file.setparams((2, 2, self.rate, 0, "NONE", "not compressed"))
+            file.writeframes(np.rint(audio * 32767).astype("<i2").tobytes())
+
+
+def until(scene, end, *animations):
+    """Land on an absolute cue, rounded to the closest output frame.
+
+    End times can come from the narration or an event model. Do not silently
+    skip a late cue. Avoid accumulating a floating-point extra frame on Cairo.
+    """
+    fps = float(m.config.frame_rate)
+    frames = round((end - scene.time) * fps)
+    if frames < 1:
+        raise ValueError(f"No time for the cue ending at {end:.3f}s (now {scene.time:.3f}s)")
+    if animations:
+        scene.play(*animations, run_time=(frames - 1e-7) / fps)
+    else:
+        scene.pause((frames + 1e-7) / fps)
+
+
+class Chapter(m.Scene):
+    """A scene timed by its script. at() finds a spoken moment, go() waits for it and plays.
+
+    Write every start as at(key, part), with part from 0 to 1 through that line.
+    A LATE message in the render log means the picture could not keep up.
+    """
+
+    def setup(self):
+        data = json.loads((Path(__file__).parent / f"{type(self).__name__}.json").read_text(encoding="utf-8"))
+        self.keys, self.length = data["keys"], data["duration"]
+        self.score = Score(self.length)
+
+    def at(self, key, part=0.0):
+        a, b = self.keys[key]
+        return a + (b - a) * part
+
+    def go(self, start, seconds, *animations):
+        if start - self.time > 0.04:
+            until(self, start)
+        elif self.time - start > 0.25:
+            print(f"LATE {type(self).__name__} wanted {start:.2f}, now {self.time:.2f}")
+        until(self, self.time + seconds, *animations)
+
+    def leave(self, seconds=0.7):
+        everything = m.Group(*self.mobjects)
+        self.go(self.length - seconds - 0.1, seconds, m.FadeOut(everything))
+        until(self, self.length)

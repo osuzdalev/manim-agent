@@ -1,0 +1,21 @@
+{
+  "name": "manim-agent",
+  "version": "0.3.0",
+  "description": "Ask your coding agent for a 3Blue1Brown-style video. It writes, narrates, renders and checks it on your machine.",
+  "author": {
+    "name": "osuzdalev",
+    "url": "https://github.com/osuzdalev"
+  },
+  "homepage": "https://github.com/osuzdalev/manim-agent",
+  "repository": "https://github.com/osuzdalev/manim-agent",
+  "license": "MIT",
+  "keywords": [
+    "manim",
+    "animation",
+    "education",
+    "visualization",
+    "narration",
+    "3blue1brown",
+    "agent-skills"
+  ]
+}
