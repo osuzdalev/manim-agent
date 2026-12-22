@@ -89,11 +89,12 @@ def client_commands(client, source):
 
 
 def registered(client):
-    try:
-        listing = subprocess.run([client, "plugin", "list"], capture_output=True, text=True, check=False, timeout=60)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return "manim-agent@manim-agent" in listing.stdout
+    """Read each client's own record. Asking its command line can take minutes."""
+    if client == "claude":
+        record = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "plugins/installed_plugins.json"
+    else:
+        record = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
+    return record.is_file() and "manim-agent@manim-agent" in record.read_text(encoding="utf-8")
 
 
 def system_notes():
