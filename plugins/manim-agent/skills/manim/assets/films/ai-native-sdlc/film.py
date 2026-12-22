@@ -104,7 +104,7 @@ class WhereTheTimeGoes(Chapter):
         eight = words("still 8 weeks", 32, CHANGE).next_to(brace0, m.DOWN, buff=0.12)
         self.go(at("instant", 0.12), 1.3, m.Transform(low, zero), m.Transform(brace, brace0),
                 m.FadeOut(ten, ratio), m.FadeTransform(eight4, eight))
-        glow = m.VGroup(*[low[i][0].copy().set_stroke(CHANGE, 5).set_fill(CHANGE, TINT) for i in (0, 1, 3, 4)])
+        glow = m.VGroup(*[low[i][0].copy().set_stroke(CHANGE, 7).set_fill(opacity=0) for i in (0, 1, 3, 4)])
         self.go(at("moved", 0.12), 1.2, m.FadeIn(glow))
         self.leave()
 
@@ -134,7 +134,7 @@ class TheQueue(Chapter):
         # Four in, four out.
         def cards(n, color=CHANGE):
             return m.VGroup(*[m.RoundedRectangle(width=0.32, height=0.32, corner_radius=0.05, color=color,
-                                                 fill_color=color, fill_opacity=AREA, stroke_width=2) for _ in range(n)])
+                                                 fill_color=color, fill_opacity=0.92, stroke_width=2) for _ in range(n)])
         four = cards(4).arrange(m.RIGHT, buff=0.1).move_to([-5.4, -2.35, 0])
         flat = m.Line(ax.c2p(0, 0), ax.c2p(DAYS, REVIEWED * DAYS), color=HUMAN, stroke_width=5)
         reviewed_l = words("reviewed", 26, HUMAN).move_to(ax.c2p(7.6, 13))
@@ -158,11 +158,11 @@ class TheQueue(Chapter):
         gap = m.always_redraw(lambda: m.Polygon(
             ax.c2p(0, 0), ax.c2p(max(clock.get_value(), .01), OPENED * clock.get_value()),
             ax.c2p(max(clock.get_value(), .01), REVIEWED * clock.get_value()),
-            stroke_width=0, fill_color=CHANGE, fill_opacity=TINT))
+            stroke_width=0, fill_color=MAIN, fill_opacity=TINT))
         line = m.always_redraw(lambda: m.Line(ax.c2p(0, 0), ax.c2p(max(clock.get_value(), .01),
                                OPENED * max(clock.get_value(), .01)), color=CHANGE, stroke_width=5))
         for i, row in enumerate(pile):
-            row.add_updater(lambda r, i=i: r.set_opacity(1).set_fill(opacity=AREA)
+            row.add_updater(lambda r, i=i: r.set_opacity(1).set_fill(opacity=0.92)
                             if clock.get_value() >= i + 0.98 else r.set_opacity(0))
         pile.set_opacity(0)
         self.add(gap, line, pile)
@@ -678,7 +678,7 @@ class WhereToStart(Chapter):
         bar = pipeline(BUILD_FAST, y, left=left)
         title = heading("What about the other blocks?")
         self.go(0.2, 1.0, m.FadeIn(title, bar))
-        glow = m.VGroup(*[bar[i][0].copy().set_stroke(CHANGE, 5).set_fill(CHANGE, TINT) for i in (0, 1, 3, 4)])
+        glow = m.VGroup(*[bar[i][0].copy().set_stroke(CHANGE, 7).set_fill(opacity=0) for i in (0, 1, 3, 4)])
         self.go(at("back", 0.68), 0.9, m.FadeIn(glow))
         t1 = m.VGroup(words("write up an idea", 25, LABEL), words("weeks to hours", 32, CHANGE)).arrange(m.DOWN, buff=0.18)
         t2 = m.VGroup(words("wait for a first review", 25, LABEL), words("within minutes", 32, CHANGE)).arrange(m.DOWN, buff=0.18)

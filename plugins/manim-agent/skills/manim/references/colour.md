@@ -22,6 +22,7 @@ from film_tools import AREA, BAD, FOCUS, MAIN, TINT, light, words
 
 1. **Never use the `_A` and `_B` shades for accents.** On black they look faded: `YELLOW_A` has a third of the chroma of `FOCUS`. For variety, change the hue. For less weight, lower the opacity or use `DEEP`.
 2. **Fill boldly.** A bar, dot or tile is solid. A region that carries meaning uses `AREA` (0.65). A box behind words uses `TINT` (0.4). Below about 0.3, a colour on black reads as dark grey.
+   Yellow is the exception. Seen through, it turns olive on black. Fill it solid (0.9 or more), or use blue, teal or green for the region and keep yellow for its edge and label.
 3. **Keep the outline at full colour** around a translucent fill.
 4. **Put white words on a coloured fill**, not words in the same hue. On a solid or `AREA` yellow use black. If a coloured layer fades in over a label, give the label a higher `z_index`.
 5. **Dim with opacity.** `set_opacity(DIM)` (0.3) keeps the hue while the viewer looks elsewhere. Do not swap in a paler shade.

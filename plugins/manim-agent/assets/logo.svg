@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Manim Agent">
   <rect width="128" height="128" rx="28" fill="#0b0b0d"/>
-  <path d="M63 45 38 30V98L95 64" fill="none" stroke="#58C4DD" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="95" cy="64" r="18" fill="#FFF14D" opacity=".22"/>
-  <circle cx="95" cy="64" r="10.5" fill="#FFF14D"/>
+  <path d="M63 45 38 30V98L95 64" fill="none" stroke="#4FBBDE" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="95" cy="64" r="18" fill="#FFEF00" opacity=".22"/>
+  <circle cx="95" cy="64" r="10.5" fill="#FFEF00"/>
 </svg>

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Two modes, recorded in `film.toml`. `faithful` retells one piece for the ear and the eye, keeping its points, order, punchlines and figures. `melting-pot` builds one argument from many sources.
 - `new --source` captures a page in reading order, and `look` turns its images and animations into pictures to open. A faithful film starts from an outline of the source's points.
