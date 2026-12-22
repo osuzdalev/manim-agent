@@ -7,7 +7,7 @@ the k disjoint classes. Every luminous marker lands on an actual seed.
 
 import manim as m
 import numpy as np
-from film_tools import Score, fit, label, light, ramp, title, until
+from film_tools import DEEP, FOCUS, LABEL, MAIN, PINK, TEAL, Score, fit, label, light, ramp, title, until
 
 N = 610
 ANGLE = np.pi * (3 - np.sqrt(5))
@@ -22,7 +22,7 @@ def pitch(count):
 
 
 STEP = pitch(N)
-GOLD, SKY = m.GOLD_A, m.TEAL_A
+GOLD, SKY = FOCUS, PINK
 DURATION = 51.4
 
 
@@ -57,7 +57,7 @@ def lines(*words, size=44):
 
 
 def sprout(index, scale):
-    return m.Dot(seed(index, scale), radius=0.24, color=m.BLUE_B).set_z_index(2)
+    return m.Dot(seed(index, scale), radius=0.24, color=MAIN).set_z_index(2)
 
 
 class Disk(m.VGroup):
@@ -76,12 +76,12 @@ class Disk(m.VGroup):
         offsets = (
             0.73 * shape[None, :, :1] * along[:, None, :] + 0.63 * shape[None, :, 1:2] * across[:, None, :]
         )
-        stops = [m.TEAL_D, m.BLUE_D, m.BLUE_C, m.TEAL_C, m.BLUE_D, m.BLUE_E]
+        stops = [TEAL, MAIN, MAIN, TEAL, MAIN, DEEP]
         colors = m.color_gradient(stops, 18)
         for i, ids in enumerate(np.array_split(n, len(colors))):
             body = m.VMobject(stroke_width=0, fill_opacity=1, fill_color=colors[i])
             sheen = m.VMobject(
-                stroke_width=0, fill_opacity=0.45, fill_color=m.interpolate_color(colors[i], m.BLUE_A, 0.85)
+                stroke_width=0, fill_opacity=0.45, fill_color=m.interpolate_color(colors[i], m.WHITE, 0.4)
             )
             self.add(body, sheen)
             self.bands.append((body, sheen, ids, offsets[ids]))
@@ -138,7 +138,7 @@ def trail(stride, color, numbers=None):
 
     def mark_numbers(obj, alpha):
         for i, term in enumerate(obj):
-            term.set_color(color if progress(alpha) >= i / 2 else m.GREY_B)
+            term.set_color(color if progress(alpha) >= i / 2 else LABEL)
 
     def follow(_, alpha):
         t = progress(alpha)
@@ -180,7 +180,7 @@ class SunflowerTurns(m.Scene):
         first, follow = trail(21, GOLD)
         second, follow_other = trail(34, SKY)
         question = layout(lines("Which way do", "the spirals turn?", size=47), 0.45)
-        model = layout(label("A sunflower model", 26, m.BLUE_B), -1.02)
+        model = layout(label("A sunflower model", 26, MAIN), -1.02)
         self.add(disk, question, model)
         self.play(follow, run_time=1.8)
         self.play(follow_other, run_time=1.8)
@@ -190,11 +190,11 @@ class SunflowerTurns(m.Scene):
         scale = pitch(5)
         direction = m.ValueTracker(0)
         origin = m.Dot(ORIGIN, color=m.WHITE, radius=0.052)
-        arm_line = m.Line(ORIGIN, ORIGIN + m.RIGHT * 2.85, color=m.GREY_B, stroke_width=1.9)
+        arm_line = m.Line(ORIGIN, ORIGIN + m.RIGHT * 2.85, color=LABEL, stroke_width=1.9)
         arm_line.add_updater(
             lambda line: line.put_start_and_end_on(ORIGIN, ORIGIN + 2.85 * polar(direction.get_value()))
         )
-        previous = arm_line.copy().clear_updaters().set_stroke(m.BLUE_D)
+        previous = arm_line.copy().clear_updaters().set_stroke(MAIN)
         sprouted = m.VGroup(*[sprout(i, scale) for i in range(5)])
         one = layout(lines("Turn by the", "golden angle."), 1.45)
         alpha = layout(m.MathTex(r"\alpha", r"\approx", r"137.508^\circ", font_size=60), -0.02)
@@ -223,7 +223,7 @@ class SunflowerTurns(m.Scene):
         self.play(
             m.FadeOut(arc, previous, origin, arm_line, one, next_seed),
             m.ReplacementTransform(
-                sprouted, m.VGroup(*[m.Dot(seed(i, scale), radius=0.24, color=m.TEAL_D) for i in range(5)])
+                sprouted, m.VGroup(*[m.Dot(seed(i, scale), radius=0.24, color=TEAL) for i in range(5)])
             ),
             run_time=0.6,
         )
@@ -246,7 +246,7 @@ class SunflowerTurns(m.Scene):
         base = m.DashedLine(
             ORIGIN, ORIGIN + (RADIUS + 0.18) * m.RIGHT, color=m.WHITE, dash_length=0.065, stroke_width=2.1
         )
-        compass = m.Circle(radius=1.43, stroke_color=m.BLUE_B, stroke_width=2).move_to(center)
+        compass = m.Circle(radius=1.43, stroke_color=MAIN, stroke_width=2).move_to(center)
         guide = m.DashedLine(
             center, center + 1.77 * m.RIGHT, dash_length=0.07, stroke_width=1.8, color=m.WHITE
         )

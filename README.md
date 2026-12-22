@@ -58,6 +58,9 @@ Your settings are in `~/.manim-agent/config.toml`:
 tone = "Playful, for curious teenagers"
 title_font = "Charter"
 
+[palette]
+focus = "#FFEF00"     # the defaults are measured from 3Blue1Brown's videos
+
 [voice]
 engine = "kokoro"     # or "command" for your own local model, or "none"
 name = "af_heart"     # the default is "bass", a deep British narrator

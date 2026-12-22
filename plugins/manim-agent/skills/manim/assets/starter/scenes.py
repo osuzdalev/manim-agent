@@ -1,7 +1,8 @@
-"""Independent Manim CE lessons. Only EquationTransform requires LaTeX."""
+"""Independent Manim CE lessons. Only EquationTransform requires LaTeX. Keep film_tools.py beside this file."""
 
 import manim as m
 import numpy as np
+from film_tools import BAD, DEEP, FOCUS, LABEL, MAIN, ORANGE, TEAL
 
 
 def words(text, size=28, color=m.WHITE, *, book=False):
@@ -30,7 +31,7 @@ class SecantToTangent(m.Scene):
             x_length=5.72,
             y_length=5.72,
             tips=False,
-            axis_config={"color": m.GREY_B, "stroke_width": 2.2, "tick_size": 0.06},
+            axis_config={"color": LABEL, "stroke_width": 2.2, "tick_size": 0.06},
         )
         axes.move_to(3.14 * m.LEFT + 0.33 * m.DOWN)
         pt = axes.c2p
@@ -39,19 +40,19 @@ class SecantToTangent(m.Scene):
             labels.add(words(str(x), 19).next_to(pt(x, 0), m.DOWN, buff=0.13))
         for y in (1, 2, 3, 4):
             labels.add(words(str(y), 19).next_to(pt(0, y), m.LEFT, buff=0.12))
-        graph = axes.plot(lambda x: x * x, x_range=(-2.07, 2.07, 0.04), color=m.BLUE_B, stroke_width=4)
-        function = words("f(x) = x²", 39, m.BLUE_B).move_to([3.18, 2.02, 0])
+        graph = axes.plot(lambda x: x * x, x_range=(-2.07, 2.07, 0.04), color=MAIN, stroke_width=4)
+        function = words("f(x) = x²", 39, MAIN).move_to([3.18, 2.02, 0])
         fixed = m.Dot(pt(1, 1), color=m.WHITE, radius=0.078).set_z_index(5)
-        moving = m.Dot(pt(2, 4), color=m.RED_B, radius=0.085).set_z_index(4)
+        moving = m.Dot(pt(2, 4), color=BAD, radius=0.085).set_z_index(4)
         h = m.ValueTracker(1)
-        run, rise = m.Line(color=m.YELLOW_A, stroke_width=4.4), m.Line(color=m.TEAL_B, stroke_width=4.4)
-        secant = m.Line(color=m.RED_B, stroke_width=3.1)
-        run_name = words("run", 22, m.YELLOW_A)
-        rise_name = words("rise", 22, m.TEAL_B)
+        run, rise = m.Line(color=FOCUS, stroke_width=4.4), m.Line(color=TEAL, stroke_width=4.4)
+        secant = m.Line(color=BAD, stroke_width=3.1)
+        run_name = words("run", 22, FOCUS)
+        rise_name = words("rise", 22, TEAL)
         note = words("Measure between two points.", 26).move_to([3.18, -2.13, 0])
         unit = 5.72 / 4.5
         row = (
-            m.VGroup(words("rise", 27, m.TEAL_B), words("run", 27, m.YELLOW_A))
+            m.VGroup(words("rise", 27, TEAL), words("run", 27, FOCUS))
             .arrange(m.DOWN, buff=0.39)
             .move_to([1.22, 0.59, 0])
         )
@@ -65,7 +66,7 @@ class SecantToTangent(m.Scene):
         values = m.VGroup(
             *[
                 m.DecimalNumber(v, mob_class=m.Text, num_decimal_places=digits, font_size=32, color=color)
-                for v, digits, color in [(3, 4, m.TEAL_B), (1, 2, m.YELLOW_A), (3, 2, m.WHITE)]
+                for v, digits, color in [(3, 4, TEAL), (1, 2, FOCUS), (3, 2, m.WHITE)]
             ]
         )
 
@@ -114,8 +115,8 @@ class SecantToTangent(m.Scene):
         self.wait(1.25)
         # The analytic tangent is separate. A coincident pair cannot define
         # a secant, and no zero denominator is evaluated.
-        tangent = m.Line(pt(0.5, 0), pt(2.6, 4.2), color=m.RED_B, stroke_width=4)
-        reply = words("Tangent slope = 2", 34, m.RED_B).move_to([3.18, 0.37, 0])
+        tangent = m.Line(pt(0.5, 0), pt(2.6, 4.2), color=BAD, stroke_width=4)
+        reply = words("Tangent slope = 2", 34, BAD).move_to([3.18, 0.37, 0])
         limit = words("The run approaches zero.", 25).move_to([3.18, -0.5, 0])
         self.play(
             m.FadeOut(run, rise, run_name, rise_name, moving, values, bars, row, equals, question, formula),
@@ -132,13 +133,13 @@ class EquationTransform(m.Scene):
     def construct(self):
         self.add(heading("What keeps an equation balanced?"))
         first = m.MathTex("x", "+", "1", "=", "3", font_size=72)
-        first[0].set_color(m.BLUE_B)
+        first[0].set_color(MAIN)
         both = m.MathTex("x", "+", "1", "-1", "=", "3", "-1", font_size=72)
-        both[0].set_color(m.BLUE_B)
-        both[3].set_color(m.YELLOW_A)
-        both[6].set_color(m.YELLOW_A)
+        both[0].set_color(MAIN)
+        both[3].set_color(FOCUS)
+        both[6].set_color(FOCUS)
         last = m.MathTex("x", "=", "2", font_size=72)
-        last[0].set_color(m.BLUE_B)
+        last[0].set_color(MAIN)
         self.play(m.Write(first))
         self.wait(0.8)
         reason = words("Subtract one from each side.").set_y(-1.72)
@@ -148,8 +149,8 @@ class EquationTransform(m.Scene):
         )
         self.play(m.FadeIn(both[3], both[6], shift=0.2 * m.UP))
         self.wait(1)
-        zero = m.Brace(both[1:4], m.DOWN, color=m.YELLOW_A)
-        note = m.MathTex("0", color=m.YELLOW_A, font_size=42).next_to(zero, m.DOWN, buff=0.1)
+        zero = m.Brace(both[1:4], m.DOWN, color=FOCUS)
+        note = m.MathTex("0", color=FOCUS, font_size=42).next_to(zero, m.DOWN, buff=0.1)
         self.play(m.FadeOut(reason), m.Create(zero), m.FadeIn(note))
         self.wait(0.9)
         self.play(
@@ -182,13 +183,13 @@ class SurfaceDemo(m.ThreeDScene):
             u_range=[-m.PI, m.PI],
             v_range=[-1.85, 1.85],
             resolution=(26, 15),
-            checkerboard_colors=[m.BLUE_D, m.BLUE_E],
+            checkerboard_colors=[MAIN, DEEP],
             fill_opacity=0.77,
             stroke_width=0.6,
-            stroke_color=m.BLUE_B,
+            stroke_color=MAIN,
         )
         y = m.ValueTracker(0)
-        trace = m.VMobject(stroke_color=m.YELLOW_A, stroke_width=5)
+        trace = m.VMobject(stroke_color=FOCUS, stroke_width=5)
         xs = np.linspace(-m.PI, m.PI, 161)
 
         def slice_at(curve):
@@ -205,7 +206,7 @@ class SurfaceDemo(m.ThreeDScene):
         self.play(m.FadeOut(surface), run_time=0.8)
         self.move_camera(phi=m.PI / 2, theta=-m.PI / 2, run_time=2.1)
         self.add_fixed_in_frame_mobjects(
-            words("At y = π/2, the slice is a cosine.", 27, m.YELLOW_A).set_y(-2.44)
+            words("At y = π/2, the slice is a cosine.", 27, FOCUS).set_y(-2.44)
         )
         self.wait(2.1)
 
@@ -217,8 +218,8 @@ class CameraDemo(m.MovingCameraScene):
         frame = self.camera.frame
         frame.save_state()
         point = 1.5 * m.UP
-        circle = m.Circle(radius=2.2, color=m.BLUE_B).shift(0.7 * m.DOWN)
-        line = m.Line(point + 2.8 * m.LEFT, point + 2.8 * m.RIGHT, color=m.GOLD_B)
+        circle = m.Circle(radius=2.2, color=MAIN).shift(0.7 * m.DOWN)
+        line = m.Line(point + 2.8 * m.LEFT, point + 2.8 * m.RIGHT, color=ORANGE)
         marker = m.Dot(point, radius=0.052)
         query = heading("Can a circle look straight?")
         self.add(query)

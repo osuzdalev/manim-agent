@@ -8,9 +8,9 @@ actual PCM samples use the same frequencies. No carrier is animated at
 
 import manim as m
 import numpy as np
-from film_tools import Score, label, light, ramp, segments, title
+from film_tools import BAD, FOCUS, LABEL, MAIN, TINT, Score, label, light, ramp, segments, title
 
-LOW, HIGH, SUM = m.BLUE_B, m.RED_B, m.YELLOW_A
+LOW, HIGH, SUM = MAIN, BAD, FOCUS
 BASE = 220
 FIRST, SECOND = 1, 2
 REAL_TIME = [(32.6, FIRST), (40.6, SECOND)]
@@ -81,7 +81,7 @@ class Envelope(m.VGroup):
             self.zero + height * m.UP,
             self.zero + width * m.RIGHT + height * m.UP,
             dash_length=0.075,
-            color=m.GREY_B,
+            color=LABEL,
             stroke_width=1.35,
         )
         self.add(
@@ -104,11 +104,11 @@ def opening():
     extent = 1.55 * amplitude(time, FIRST)
     a = np.column_stack((x, extent, np.zeros_like(x)))
     b = a * np.array([1, -1, 1])
-    stripes = m.VMobject(stroke_color=m.GOLD_B, stroke_opacity=0.36, stroke_width=1.8)
+    stripes = m.VMobject(stroke_color=SUM, stroke_opacity=0.5, stroke_width=1.8)
     segments(stripes, a[::2], b[::2])
     contour = m.VGroup(line(a, SUM, 2.8), line(b, SUM, 2.8), stripes)
-    ghosts = m.VGroup(*[line(points, m.GOLD_E, 12, 0.16) for points in (a, b)])
-    axis = m.Line(6.23 * m.LEFT, 6.23 * m.RIGHT, color=m.GREY_B, stroke_width=1.5)
+    ghosts = m.VGroup(*[line(points, SUM, 12, 0.16) for points in (a, b)])
+    axis = m.Line(6.23 * m.LEFT, 6.23 * m.RIGHT, color=LABEL, stroke_width=1.5)
     cursor = m.VGroup(
         m.Line(2 * m.DOWN, 2 * m.UP, stroke_width=2.5), light(m.ORIGIN, SUM), light(m.ORIGIN, SUM)
     )
@@ -131,7 +131,7 @@ def tone_row(hz, y, color):
     amp = 0.73
     xy = np.column_stack((x0 + t * 490, y + amp * signal(t, hz), np.zeros_like(t)))
     trace = line(xy, color, 3.8)
-    axis = m.Line([x0, y, 0], [xy[-1, 0], y, 0], color=m.GREY_B, stroke_width=1.6)
+    axis = m.Line([x0, y, 0], [xy[-1, 0], y, 0], color=LABEL, stroke_width=1.6)
     disk = m.Circle(radius=amp, color=color, stroke_width=2.5).move_to(center)
     name = m.MathTex(str(hz), r"\ \text{Hz}", color=color, font_size=36).move_to(center + 1.03 * m.UP)
     return m.VGroup(axis, disk, name), trace, center
@@ -140,7 +140,7 @@ def tone_row(hz, y, color):
 def orbit(center, hz, color):
     """Rotate exactly one cycle. The projection is the matching point on the wave."""
     arm = m.Arrow(center, center + 0.73 * m.RIGHT, buff=0, color=color, stroke_width=4)
-    guide = m.Line(center, center + m.RIGHT, stroke_width=1.35, color=m.GREY_B)
+    guide = m.Line(center, center + m.RIGHT, stroke_width=1.35, color=LABEL)
     dot = light(center, color, 0.054)
     cursor = m.VGroup(arm, guide, dot)
 
@@ -164,12 +164,12 @@ class Phasors(m.VGroup):
         self.hinge = 3.90 * m.LEFT + 0.18 * m.DOWN
         self.left = self.hinge + unit * m.LEFT
         self.unit = unit
-        ring = m.Circle(radius=unit, stroke_color=m.GREY_B, stroke_width=1.8).move_to(self.hinge)
+        ring = m.Circle(radius=unit, stroke_color=LABEL, stroke_width=1.8).move_to(self.hinge)
         ticks = np.arange(60) * m.TAU / 60
         radial = np.stack([point(a) for a in ticks])
         scale = np.where(np.arange(60) % 5 == 0, 0.11, 0.05)
         dial = segments(
-            m.VMobject(stroke_color=m.GREY_B, stroke_width=1.7),
+            m.VMobject(stroke_color=LABEL, stroke_width=1.7),
             self.hinge + radial * unit,
             self.hinge + radial * (unit + scale[:, None]),
         )
@@ -184,7 +184,7 @@ class Phasors(m.VGroup):
             stroke_width=5,
             max_tip_length_to_length_ratio=0.14,
         )
-        self.span = m.VMobject(stroke_color=SUM, stroke_width=10, stroke_opacity=0.8)
+        self.span = m.VMobject(stroke_color=SUM, stroke_width=10).set_z_index(-1)  # under the arrows, so hues never mix
         self.tip = light(self.hinge, SUM, 0.061)
         self.add(ring, dial, self.span, blue, self.red, m.Dot(self.hinge, radius=0.045), self.tip)
         self.turn(0)
@@ -199,7 +199,7 @@ class Phasors(m.VGroup):
 def demonstration(dial, chart, diff, seconds, start=0):
     """Reveal the trace from the same clock that updates the two-tone sum."""
     path = m.VMobject(stroke_color=SUM, stroke_width=4.2)
-    under = m.VMobject(stroke_width=0, fill_color=m.GOLD_D, fill_opacity=0.18)
+    under = m.VMobject(stroke_width=0, fill_color=SUM, fill_opacity=TINT)
     trace = m.VGroup(under, path, light(m.ORIGIN, SUM, 0.066))
 
     def update(group, alpha):
@@ -241,7 +241,7 @@ class HearingBeats(m.Scene):
         low, low_trace, center_a = tone_row(BASE, 1.05, LOW)
         high, high_trace, center_b = tone_row(BASE + FIRST, -1.35, HIGH)
         heading = title("The two notes on their own", size=43)
-        foot = label("18 milliseconds of sound", 24, m.GREY_A).move_to([1.45, -2.85, 0])
+        foot = label("18 milliseconds of sound", 24, LABEL).move_to([1.45, -2.85, 0])
         self.play(m.FadeIn(heading, low, foot), run_time=0.6)
         self.wait(1)
         self.play(m.Create(low_trace, rate_func=m.linear), run_time=1.6)
@@ -258,7 +258,7 @@ class HearingBeats(m.Scene):
         dial, chart = Phasors(), Envelope()
         equation = difference_equation(FIRST)
         take = title("Turn with the blue arrow.", size=43)
-        legend = label("Slow motion", 24, m.GREY_A).set_y(2.42)
+        legend = label("Slow motion", 24, LABEL).set_y(2.42)
         self.play(m.FadeOut(foot, high_trace, low_trace, low, high, new_heading, a[1:], b[1:]), run_time=0.6)
         # Establish head-to-tail addition with a static example. It is
         # otherwise easy to mistake the amplitude for the red arrow alone.
@@ -294,7 +294,7 @@ class HearingBeats(m.Scene):
 
         self.next_section("Real time")
         one = title("One extra turn per second", size=43)
-        now = label("Real time", 24, m.GREY_A).set_y(2.42)
+        now = label("Real time", 24, LABEL).set_y(2.42)
         self.play(m.FadeOut(legend, take, trace), run_time=0.4)
         self.play(m.FadeIn(one, now), run_time=0.6)
         for start, diff in REAL_TIME:

@@ -69,6 +69,16 @@ class SettingsTests(Sandbox):
                 settings.load()
 
 
+    def test_palette_can_change_and_is_checked(self):
+        self.user_config('[palette]\nfocus = "#ffaa00"\narea = 1\n')
+        palette = settings.load()["palette"]
+        self.assertEqual((palette["focus"], palette["area"], palette["main"]), ("#ffaa00", 1, "#4FBBDE"))
+        for text, message in {'focus = "yellow"': "palette.focus", "tint = 1.5": "palette.tint", 'blue = "#0000FF"': "palette.blue"}.items():
+            self.user_config(f"[palette]\n{text}")
+            with self.subTest(text), self.assertRaisesRegex(ValueError, re.escape(message)):
+                settings.load()
+
+
 class ProjectTests(Sandbox):
     def test_every_example_is_complete_and_clean(self):
         for example in studio.EXAMPLES:
@@ -252,6 +262,34 @@ class FinishTests(Sandbox):
         with self.assertRaisesRegex(ValueError, "Render every scene again"):
             finish.join(movies, [None, None], self.root / "film.mp4", -16)
         self.assertFalse((self.root / "film.mp4").exists())
+
+
+class ColourTests(Sandbox):
+    def test_a_drawn_colour_survives_the_video_file(self):
+        from fractions import Fraction
+
+        import av
+        import manim_video
+        from manim._config.video_encoder import VideoEncoderSpec
+
+        path = self.root / "colour.mp4"
+        spec = VideoEncoderSpec("mp4", "libx264", "yuv420p", 64, 64, Fraction(30), (("crf", "10"),))
+        drawn = [(255, 239, 0), (255, 111, 83), (136, 136, 136)]
+        encoder = manim_video.Encoder(target=path, spec=spec)
+        for rgb in drawn:
+            encoder.write_frame(np.full((64, 64, 4), (*rgb, 255), np.uint8), repeat=5)
+        encoder.finish()
+        finish.join([path], [None], self.root / "film.mp4", -16)
+        for file in (path, self.root / "film.mp4"):
+            with av.open(str(file)) as src:
+                context = src.streams.video[0].codec_context
+                tags = [int(x) for x in (context.colorspace, context.color_range, context.color_primaries, context.color_trc)]
+                self.assertEqual(tags, [1, 1, 1, 13])
+                frames = list(src.decode(video=0))
+            self.assertEqual(len(frames), 15)
+            for i, rgb in enumerate(drawn):
+                shown = frames[5 * i + 2].reformat(format="rgb24", src_colorspace="ITU709").to_ndarray()[32, 32]
+                np.testing.assert_allclose(shown, rgb, atol=4)
 
 
 class PackageTests(unittest.TestCase):

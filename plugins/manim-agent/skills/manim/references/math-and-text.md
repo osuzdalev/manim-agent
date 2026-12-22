@@ -39,7 +39,7 @@ Current Typst support is optional. A basic expression is `MathTypst(r"sum_(k=1)^
   - `axes @ (x, y)`, the same as `c2p`
 - Planes: `ComplexPlane().n2p(z)` with `ApplyComplexFunction` / `ComplexHomotopy` (call `prepare_for_nonlinear_transform()` first on a plane you deform); `PolarPlane(...).pr2pt(r, θ)`.
 - Fields: `ArrowVectorField`; `StreamLines(...).start_animation(warm_up=True, flow_speed=1)`, then `wait`, then `self.play(sl.end_animation())`.
-- `BarChart` defaults to non-palette colors. Always pass `bar_colors=[BLUE, GREEN, …]`.
+- `BarChart` defaults to non-palette colors. Always pass `bar_colors=[MAIN, GOOD, …]`.
 - Tables (`Table`, `MathTable`, `DecimalTable`, `IntegerTable`): cell positions are **1-indexed and include label rows and columns**. `get_entries_without_labels()` returns the data alone.
 - Annotations: `Brace`/`BraceLabel`/`BraceBetweenPoints`, `Angle(l1, l2, quadrant=…)` with `Angle.from_three_points`, `RightAngle`, `LabeledDot`, `LabeledLine`, `DashedVMobject`, `SurroundingRectangle(mob, buff=…)` (keyword-only), boolean shapes `Union`/`Intersection`/`Difference`/`Exclusion`.
 

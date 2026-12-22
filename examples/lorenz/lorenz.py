@@ -127,10 +127,10 @@ class LorenzSensitivity(ThreeDScene):
         distance_curve = VMobject().set_points_as_corners([
             chart.c2p(t, np.log10(d)) for t, d in zip(TIMES, distances)
         ])
-        distance_trail = VMobject(stroke_color=YELLOW, stroke_width=2)
+        distance_trail = VMobject(stroke_color=PURE_YELLOW, stroke_width=2)
         distance_trail.add_updater(lambda mob: mob.pointwise_become_partial(
             distance_curve, 0, max(clock.get_value() / END_TIME, 1e-8)))
-        distance_dot = Dot(color=YELLOW, radius=0.04)
+        distance_dot = Dot(color=PURE_YELLOW, radius=0.04)
         distance_dot.add_updater(lambda mob: mob.move_to(chart.c2p(
             clock.get_value(), np.log10(np.interp(clock.get_value(), TIMES, distances)))))
 

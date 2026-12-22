@@ -21,7 +21,7 @@ Shot language for mathematical animation, with the CE 0.22 calls that implement 
    `ease_*` functions are **not** exported by `from manim import *`. Use `rate_functions.ease_out_cubic`.
 6. **Zoom exponentially.** Interpolating width linearly makes a zoom-in seem to accelerate (and a zoom-out decelerate). Interpolate the log of the width: width `w0·k^a`, centre `p + (c0 − p)·k^a`, where `p` is the point that stays fixed on screen. `zoom_to(frame, width, about=p)` or `zoom_to(frame, width, center=c)` in the camera example implements both forms.
 7. **Scale duration with distance.** About 1–1.5 s for a reframe, 2–3 s for a big zoom or a quarter orbit.
-8. **Prefer dimming to pushing in when context matters.** `others.animate.set_opacity(0.25)` keeps the whole picture readable. Push in only when the detail is too small to read.
+8. **Prefer dimming to pushing in when context matters.** `others.animate.set_opacity(DIM)` keeps the whole picture readable. Push in only when the detail is too small to read.
 9. **Keep screen direction consistent.** Keep a quantity on the same side of the screen, keep "forward" running left to right, and never flip 3D theta between shots (the 180-degree rule).
 10. **Match or transform cuts.** End one scene on the object the next one opens with (same position, size, and colour), or bridge them with `ReplacementTransform`. Keep camera state stable across `next_section` boundaries.
 11. **Allow reading time.** For new silent prose, use roughly 15 characters per second as a first check. Allow additional time for unfamiliar notation and visual search. Review in the intended language and size. Follow the [narration guide](narration.md) for spoken pacing.

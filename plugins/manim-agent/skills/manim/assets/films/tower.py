@@ -9,14 +9,14 @@ same radius at every level. Continuous rotations give the full surface.
 
 import manim as m
 import numpy as np
-from film_tools import Score, fit, label, light, segments, title, until
+from film_tools import BAD, DEEP, FOCUS, LABEL, MAIN, ORANGE, TEAL, Score, fit, label, light, segments, title, until
 
 C = 2.37 * m.LEFT
 R, H = 2.0, np.sqrt(3.0)
 TWIST = 2 * np.pi / 3
 SIDE = 70 * m.DEGREES
 N = 72
-COOL, WARM, MARK = m.BLUE_B, m.GOLD_B, m.YELLOW_A
+COOL, WARM, MARK = MAIN, ORANGE, FOCUS
 DURATION = 96
 
 
@@ -50,7 +50,7 @@ def thread(hand=1, color=MARK):
     )
 
 
-def hoop(z, radius=R, color=m.BLUE_A):
+def hoop(z, radius=R, color=MAIN):
     loc = C + z * m.OUT
     return m.VGroup(
         m.Circle(radius=radius, stroke_width=9, stroke_opacity=0.105, color=color).move_to(loc),
@@ -76,9 +76,9 @@ class Family(m.VGroup):
         self.phases = np.arange(N) * m.TAU / N
         self.cuts = np.linspace(0, 1, 23)[None, :, None]
         stops = (
-            [m.BLUE_E, m.BLUE_D, m.BLUE_B, m.TEAL_A]
+            [DEEP, MAIN, MAIN, TEAL]
             if hand == 1
-            else [m.MAROON_E, m.GOLD_E, m.GOLD_B, m.YELLOW_A]
+            else [BAD, ORANGE, ORANGE, FOCUS]
         )
         for k, color in enumerate(m.color_gradient(stops, 14)):
             u = k / 13
@@ -250,29 +250,29 @@ class StraightLines(m.ThreeDScene):
         until(self, 64.9, cam.phi_tracker.animate.set_value(SIDE))
         until(self, 66.87, m.FadeIn(why))
         fraction = self.legend(m.MathTex(r"0\leq", "t", r"\leq 1", font_size=43), 0.42)
-        fraction[1].set_color(m.RED_B)
-        slice_ring = hoop(0, 1, m.RED_B)
-        marker = m.Dot3D(section(0), radius=0.064, resolution=(6, 8), color=m.RED_B)
+        fraction[1].set_color(BAD)
+        slice_ring = hoop(0, 1, BAD)
+        marker = m.Dot3D(section(0), radius=0.064, resolution=(6, 8), color=BAD)
         t = 0.68
         # A fixed height ruler links the red slice, its fraction and the
         # projection. Its world-space tick lies in the central y=0 plane.
         foot = C + 2.38 * m.RIGHT
         cap = foot + H * m.OUT
         guide = m.VGroup(
-            m.Line(foot, cap, stroke_width=1.6, color=m.GREY_B),
+            m.Line(foot, cap, stroke_width=1.6, color=LABEL),
             *[
-                m.Line(k - 0.075 * m.RIGHT, k + 0.075 * m.RIGHT, color=m.GREY_A, stroke_width=2)
+                m.Line(k - 0.075 * m.RIGHT, k + 0.075 * m.RIGHT, color=LABEL, stroke_width=2)
                 for k in (foot, cap)
             ],
         )
-        tick = m.Line(foot - 0.12 * m.RIGHT, foot + 0.12 * m.RIGHT, color=m.RED_B, stroke_width=4)
+        tick = m.Line(foot - 0.12 * m.RIGHT, foot + 0.12 * m.RIGHT, color=BAD, stroke_width=4)
         scale_labels = m.VGroup(
             *[
                 m.MathTex(text, font_size=27, color=color).move_to(cam.project_point(pos) + 0.27 * m.RIGHT)
                 for text, color, pos in [
                     ("0", m.WHITE, foot),
                     ("1", m.WHITE, cap),
-                    ("t", m.RED_B, foot + t * H * m.OUT),
+                    ("t", BAD, foot + t * H * m.OUT),
                 ]
             ]
         )
@@ -282,7 +282,7 @@ class StraightLines(m.ThreeDScene):
         def rise(obj, u):
             # A horizontal section of the real surface. All radii are equal
             # at this height, including between the animated endpoints.
-            obj.become(hoop(H * t * u, radius(t * u), m.RED_B))
+            obj.become(hoop(H * t * u, radius(t * u), BAD))
 
         until(self, 67.52, m.FadeIn(marker, fraction, guide, tick, scale_labels[:2]))
         until(
@@ -295,11 +295,11 @@ class StraightLines(m.ThreeDScene):
         )
         until(self, 71.19, m.FadeOut(lines, slice_ring, waist, guide, tick, scale_labels))
         until(self, 73.96, cam.phi_tracker.animate.set_value(0))
-        horizontal = m.Line(mid, mid + H * t * m.RIGHT, color=m.RED_B, stroke_width=4.9)
-        hyp = m.Line(C, horizontal.get_end(), color=m.TEAL_A, stroke_width=3.5)
+        horizontal = m.Line(mid, mid + H * t * m.RIGHT, color=BAD, stroke_width=4.9)
+        hyp = m.Line(C, horizontal.get_end(), color=TEAL, stroke_width=3.5)
         one = m.MathTex("1", color=MARK, font_size=28).move_to(C + [-0.19, -0.57, 0])
-        width = m.MathTex(r"\sqrt{3}\,t", color=m.RED_B, font_size=28).move_to(mid + [0.58, -0.26, 0])
-        radial_name = m.MathTex("r", color=m.TEAL_A, font_size=32).move_to(C + [0.72, -0.31, 0])
+        width = m.MathTex(r"\sqrt{3}\,t", color=BAD, font_size=28).move_to(mid + [0.58, -0.26, 0])
+        radial_name = m.MathTex("r", color=TEAL, font_size=32).move_to(C + [0.72, -0.31, 0])
         half_length = self.legend(
             m.MathTex(r"\text{Half-chord}", r"=\sqrt{2^2-1^2}", r"=\sqrt3", font_size=38), -0.63
         )
@@ -313,21 +313,21 @@ class StraightLines(m.ThreeDScene):
         )
         until(self, 77.72, m.Create(hyp), m.FadeIn(width, radial_name))
         eq = self.legend(m.MathTex("r^2", "=", "1", "+", r"(\sqrt3\,t)^2", font_size=46), -1.83)
-        eq[0].set_color(m.TEAL_A)
+        eq[0].set_color(TEAL)
         eq[2].set_color(MARK)
-        eq[4].set_color(m.RED_B)
+        eq[4].set_color(BAD)
         until(self, 80.67, m.FadeIn(eq))
-        until(self, 82.38, m.Indicate(eq[4], color=m.RED_A))
+        until(self, 82.38, m.Indicate(eq[4], color=m.WHITE))
         other = self.legend(m.MathTex("r^2", "=", "1", "+", r"(-\sqrt3\,t)^2", font_size=46), -2.80)
-        other[0].set_color(m.TEAL_A)
+        other[0].set_color(TEAL)
         other[2].set_color(MARK)
-        other[4].set_color(m.RED_B)
+        other[4].set_color(BAD)
         reflected = m.VGroup(
-            m.Line(mid, mid - H * t * m.RIGHT, color=m.RED_B, stroke_width=4.9),
-            m.Line(C, mid - H * t * m.RIGHT, color=m.TEAL_A, stroke_width=3.5),
+            m.Line(mid, mid - H * t * m.RIGHT, color=BAD, stroke_width=4.9),
+            m.Line(C, mid - H * t * m.RIGHT, color=TEAL, stroke_width=3.5),
         )
         until(self, 84.48, m.FadeIn(reflected, other))
-        until(self, 86.41, m.Indicate(other[4], color=m.RED_A))
+        until(self, 86.41, m.Indicate(other[4], color=m.WHITE))
         until(
             self,
             87.49,
@@ -352,12 +352,12 @@ class StraightLines(m.ThreeDScene):
         )
         self.next_section("Same surface")
         rule = self.legend(m.MathTex("r^2", "=", "1+3t^2", font_size=56), -0.35)
-        rule[0].set_color(m.TEAL_A)
+        rule[0].set_color(TEAL)
         until(self, 88.53, m.FadeIn(lines, rule))
         until(self, 90.84, cam.phi_tracker.animate.set_value(SIDE))
         reverse = Family(-1)
         together = self.words("Two families,", "one surface.", y=1.44)
         until(self, 92.4, m.FadeIn(reverse, together))
-        name = self.legend(label("A hyperboloid of one sheet", 27, m.BLUE_A), -1.62)
+        name = self.legend(label("A hyperboloid of one sheet", 27, MAIN), -1.62)
         until(self, 94.58, m.FadeIn(name), m.FadeIn(waist))
         until(self, DURATION)
