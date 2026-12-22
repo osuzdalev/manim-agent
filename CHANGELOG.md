@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- The piano plays only the moments that matter, four or five a minute. A scene names them with `chord=True`. Otherwise the largest are chosen.
+- Thirty jazz progressions with over 25 chords, voiced lower and fuller, with nothing above B4. A movement plays a progression and lands with it.
+- Nothing is struck before a fade to black, and the sound fades out with the picture.
+
 ## 0.5.0
 
 - The jazz piano now plays the picture instead of the pauses. A chord lands when a shape arrives, builds as items appear, moves with a movement and resolves at the end. A still picture gets no notes.

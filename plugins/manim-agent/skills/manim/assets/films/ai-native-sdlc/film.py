@@ -161,13 +161,13 @@ class TheQueue(Chapter):
         self.add(gap, line, pile)
         t0 = at("agents", 0.42)
         self.mark(*[t0 + 3.2 * d / 3 for d in (1, 2, 3)], x=-4)  # a note for each day's row, as it lands
-        self.go(t0, 3.2, clock.animate(rate_func=m.linear).set_value(3), m.FadeIn(opened_l, waiting), quiet=True)
+        self.go(t0, 3.2, clock.animate(rate_func=m.linear).set_value(3), m.FadeIn(opened_l, waiting))
         ask = words("?", 70, CHANGE, SERIF).move_to([-4.0, 1.0, 0])
         ten = m.DashedLine(ax.c2p(DAYS, 0), ax.c2p(DAYS, 120), color=m.WHITE, stroke_width=2)
         self.go(at("ask"), 0.8, m.FadeIn(ask), m.Create(ten))
         t0 = at("ask", 1) + 0.9
         self.mark(*[t0 + 1.85 * (d - 3) / 7 for d in range(4, 11)], x=-4)
-        self.go(t0, 1.85, m.FadeOut(ask), clock.animate(rate_func=m.linear).set_value(DAYS), quiet=True)
+        self.go(t0, 1.85, m.FadeOut(ask), clock.animate(rate_func=m.linear).set_value(DAYS))
         for obj in (gap, line, *pile):
             obj.clear_updaters()
         brace = m.BraceBetweenPoints(ax.c2p(DAYS, 40), ax.c2p(DAYS, 120), color=m.WHITE)
@@ -470,8 +470,7 @@ class RedToGreen(Chapter):
         self.add(movers)
         illus = words("Illustration. Crosses are attempts to edit a test.", 22, LABEL).to_corner(m.DR, buff=0.35)
         t0, span = at("both"), at("rule") - 0.4 - at("both")
-        self.mark(*[t0 + span * (7.2 + 0.95 * k) / 23.2 for k, is_bad in enumerate(kinds) if is_bad], kind="accent")  # each stop at the hook
-        self.go(t0, span, go_t.animate(rate_func=m.linear).set_value(1), m.FadeIn(illus, run_time=0.6), quiet=True)
+        self.go(t0, span, go_t.animate(rate_func=m.linear).set_value(1), m.FadeIn(illus, run_time=0.6))
         movers.clear_updaters()
         self.remove(movers)
         sums = m.VGroup(words("rare", 40, BAD, SERIF).move_to([4.6, lanes_y[0] + 0.6, 0]), words("stopped", 40, HUMAN, SERIF).move_to([4.6, lanes_y[1] + 0.6, 0]))

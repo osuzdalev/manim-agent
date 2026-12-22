@@ -150,7 +150,7 @@ class Score:
 
     Call play() before the first animation. CE can skip add_sound immediately
     after a cached play. FILM_AUDIO=0 mutes the film. FILM_AUDIO=score omits voice.
-    In a Chapter, a jazz piano plays the visual events unless the settings say otherwise.
+    In a Chapter, a jazz piano plays the moments that matter unless the settings say otherwise.
     """
 
     rate = 48_000
@@ -256,12 +256,12 @@ class Score:
         if not isinstance(scene, Chapter):
             self.finish(scene)
 
-    def finish(self, scene, events=()):
+    def finish(self, scene, events=(), curtain=None):
         """Mix everything and lay it under the picture. A Chapter calls this at its end, when it knows what was shown."""
         if self.waiting is None:
             return
         w, self.waiting = self.waiting, None
-        piano = self.accompaniment(events, w["lines"], type(scene).__name__, w["folder"], w["recording"])
+        piano = self.accompaniment(events, w["lines"], type(scene).__name__, w["folder"], w["recording"], curtain)
         if w["recording"] is None and piano is None and not np.any(self.samples):
             return
         with tempfile.TemporaryDirectory() as root:
@@ -269,7 +269,7 @@ class Score:
             self.write_wav(path, w["recording"], under_voice=w["under_voice"], piano=piano)
             scene.add_sound(str(path), time_offset=-scene.time)
 
-    def accompaniment(self, events, lines, name, folder, recording=None):
+    def accompaniment(self, events, lines, name, folder, recording=None, curtain=None):
         """The jazz piano for these visual events, levelled against the voice. None when it should not play."""
         if "none" in (SOUND["music"], SOUND["accompaniment"]) or self.demonstration or not events:
             return None
@@ -285,7 +285,7 @@ class Score:
                     return None  # write_wav explains what is wrong with this recording
                 voice = np.frombuffer(src.readframes(src.getnframes()), "<i2").reshape(-1, wide[0]).mean(axis=1) / 32768
         return jazz_piano.accompany(
-            events, len(self.samples) / self.rate, name, lines=lines, last=name not in scenes[:-1], busy=self.events, rests=self.rests,
+            events, len(self.samples) / self.rate, name, lines=lines, last=name not in scenes[:-1], busy=self.events, rests=self.rests, curtain=curtain, order=scenes.index(name) if name in scenes else 0,
             voice=voice, voice_rate=rate, level=SOUND["accompaniment_level"], dip=SOUND["accompaniment_dip"],
         )  # fmt: skip
 
@@ -383,7 +383,7 @@ def seen(animation):
         if ratio > 1.15 or ratio < 0.87:
             return out | {"kind": "grow" if ratio > 1 else "shrink"}
         if np.linalg.norm(step) > 0.25:
-            return out | {"kind": "move", "rise": float(step[1])}
+            return out | {"kind": "move", "far": float(np.linalg.norm(step))}
         return out | {"kind": "change"}
     return out | {"kind": "change"}
 
@@ -393,49 +393,49 @@ class Chapter(m.Scene):
 
     Write every start as at(key, part), with part from 0 to 1 through that line.
     A LATE message in the render log means the picture could not keep up.
-    Each animation is also noted down for the piano, which plays what the viewer sees.
-    For what an updater does, call self.mark(when, ...) and play the tracker with quiet=True.
+    Say chord=True on the few moments that carry the story, and the piano plays those alone.
+    If a scene names none, the largest are chosen. For what an updater does, call self.mark.
     """
 
     def setup(self):
         data = json.loads((Path(__file__).parent / f"{type(self).__name__}.json").read_text(encoding="utf-8"))
         self.keys, self.length = data["keys"], data["duration"]
-        self.score, self.shown, self.plays = Score(self.length), [], 0
+        self.score, self.shown, self.plays, self.curtain = Score(self.length), [], 0, None
 
     def at(self, key, part=0.0):
         a, b = self.keys[key]
         return a + (b - a) * part
 
-    def go(self, start, seconds, *animations, quiet=False):
+    def go(self, start, seconds, *animations, chord=False):
         if start - self.time > 0.04:
             until(self, start)
         elif self.time - start > 0.25:
             print(f"LATE {type(self).__name__} wanted {start:.2f}, now {self.time:.2f}")
-        until(self, self.time + seconds, *animations, **({"quiet": True} if quiet else {}))
+        until(self, self.time + seconds, *animations, **({"chord": True} if chord else {}))
 
     def mark(self, *times, kind="appear", x=0.0, size=0.05):
-        """Tell the piano about what an updater does. Several times make one gesture, a note for each."""
+        """Give the piano a moment that an updater makes. Several times gather one chord, note by note."""
         self.plays += 1
-        self.shown += [{"play": self.plays, "start": t, "end": t + 0.1, "kind": kind, "x": x, "size": size, "text": False} for t in times]
+        self.shown += [{"play": self.plays, "start": t, "end": t + 0.1, "kind": kind, "x": x, "size": size, "text": False, "chord": True} for t in times]
 
-    def play(self, *animations, quiet=False, **kwargs):
-        """Play, and remember what was seen and when. quiet=True keeps the piano out of it."""
+    def play(self, *animations, chord=False, **kwargs):
+        """Play, and remember what was seen and when. chord=True makes it one of the moments that get music."""
         ready, start = self.compile_animations(*animations, **kwargs), self.time
         self.plays += 1
-        if not quiet:
-            for whole in ready:
-                for one, a, b in leaves(whole, start, whole.run_time):
-                    note = seen(one)
-                    if note:
-                        self.shown.append(note | {"play": self.plays, "start": a, "end": b})
+        for whole in ready:
+            for one, a, b in leaves(whole, start, whole.run_time):
+                note = seen(one)
+                if note:
+                    self.shown.append(note | {"play": self.plays, "start": a, "end": b, "chord": chord})
         super().play(*ready)
 
     def tear_down(self):
-        self.score.finish(self, self.shown)
+        self.score.finish(self, self.shown, self.curtain)
         super().tear_down()
 
     def leave(self, seconds=0.7):
         everything = m.Group(*self.mobjects)
+        self.curtain = max(self.time, self.length - seconds - 0.1)  # no new sound from here, and the last one fades too
         self.go(self.length - seconds - 0.1, seconds, m.FadeOut(everything))
         if self.length - self.time > 0.5 / m.config.frame_rate:  # a late scene may already have used its last frame
             until(self, self.length)

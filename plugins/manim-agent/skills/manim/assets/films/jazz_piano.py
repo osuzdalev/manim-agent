@@ -1,8 +1,8 @@
-"""A soft jazz piano that plays what the picture does. Original, synthesized, the same every time.
+"""A soft jazz piano for the moments that matter. Original, synthesized, the same every time.
 
-No note sounds unless something on screen appears, leaves, moves, changes or is pointed at.
-The kind of event chooses the gesture, its place chooses the side, and a larger event moves
-the harmony on. Between events the last chord simply rings. Only NumPy is needed.
+It plays when the picture makes a real move, and is silent about the rest. The scene names
+those moments, or the largest few are chosen for it. Together they walk through jazz
+progressions, low and full, and the last chord fades with the picture. Only NumPy is needed.
 """
 
 import hashlib
@@ -13,18 +13,24 @@ import numpy as np
 RATE = 48_000
 TOP = 2_200  # Hz. No partial above this, so the consonants stay clear.
 
-# Rootless voicings in D, the key of the event chords. Pitch classes: the third and seventh, then colour.
-CHORDS = {
-    "I": (2, (6, 1, 4, 9)),  # Dmaj9
-    "I6": (2, (6, 11, 4, 9)),  # D6/9, for endings
-    "ii": (4, (7, 2, 6, 11)),  # Em9
-    "iii": (6, (9, 4, 11, 1)),  # F#m11
-    "IV": (7, (11, 6, 9, 2)),  # Gmaj9
-    "V": (9, (7, 1, 6, 11)),  # A13
-    "sus": (9, (7, 2, 6, 11)),  # A13sus4, for questions
-    "vi": (11, (2, 9, 1, 6)),  # Bm9
+CEILING = 71  # B4. Nothing is played above it. Richness goes downwards and inwards.
+
+# Root, then the right hand in semitones above it: third, seventh and two colours.
+SHAPES = {"maj9": (4, 11, 2, 7), "69": (4, 9, 2, 7), "maj#11": (4, 11, 6, 2), "m9": (3, 10, 2, 7), "m11": (3, 10, 5, 2), "m6": (3, 9, 2, 7),
+          "m7b5": (3, 10, 6, 5), "9sus": (5, 10, 2, 7), "13": (4, 10, 9, 2), "9": (4, 10, 2, 7), "7b9": (4, 10, 1, 7), "7#5": (4, 10, 8, 2), "9#11": (4, 10, 6, 2)}  # fmt: skip
+ROOTS = {"C": 0, "C#": 1, "D": 2, "Eb": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "Bb": 10, "B": 11}
+
+# Progressions around D major, by what they are good for. A movement plays one through and lands on its end.
+# Separate events take the chords of one in turn, so they still belong together.
+PHRASES = {
+    "move": ("E.m9 A.13 D.maj9", "E.m11 Eb.9#11 D.maj#11", "G.m9 C.13 D.69", "F#.m11 B.7b9 E.m9", "A.m9 D.13 G.maj9", "C#.m7b5 F#.7#5 B.m9",
+             "B.m11 E.13 A.9sus", "G.maj9 G.m6 F#.m11", "E.m9 F#.7#5 B.m11", "D.maj9 B.7#5 E.m9 A.13"),
+    "grow": ("E.m9 F#.m11 G.maj#11", "D.maj9 E.m11 F#.m11 G.maj9", "G.m9 A.9sus B.m11", "Bb.maj#11 C.maj9 D.maj9", "B.m9 C#.m7b5 D.maj#11"),
+    "shrink": ("B.m9 Bb.maj#11 A.9sus", "G.maj9 F#.m11 E.m9", "D.maj9 C.9#11 B.m11", "G#.m7b5 G.m6 F#.m11", "F#.m11 F.maj#11 E.m11"),
+    "appear": ("D.maj9 G.maj#11 B.m11", "G.maj9 F#.m11 B.m9 E.m11", "B.m9 G.maj9 E.m9 A.9sus", "D.69 A.m9 G.maj9 G.m6", "E.m11 A.9sus D.maj#11", "Bb.maj#11 G.maj9 D.maj9"),
+    "ask": ("E.m9 A.9sus", "B.m9 E.13", "G.maj9 G#.m7b5", "D.maj9 A.7b9"),
+    "home": ("G.maj9 G.m6 D.69", "E.m11 Eb.9#11 D.69", "Bb.maj#11 A.9sus D.69"),
 }
-WALKS = (("I", "vi", "ii", "IV", "iii", "vi", "IV", "ii"), ("I", "IV", "iii", "vi", "ii", "IV", "vi", "ii"), ("I", "iii", "IV", "ii", "vi", "IV", "ii", "iii"))
 KINDS = ("appear", "leave", "move", "grow", "shrink", "run", "change", "accent")
 
 
@@ -68,20 +74,23 @@ def room(dry, rng):
     return out
 
 
-def voicing(chord, before, low=53, high=75, voices=4):
-    """The placement of a chord that moves the hand least from the one before."""
-    tones = CHORDS[chord][1][:voices]
+def voicing(chord, before=None):
+    """Two hands. A low root with a fifth or tenth, and a right hand that moves as little as it can."""
+    root, shape = chord.split(".")
+    base = ROOTS[root]
+    low = next(k for k in range(33, 45) if k % 12 == base)  # A1 to G#2
+    shape = SHAPES[shape]
+    second = low + (7 if 6 not in shape or 11 in shape else 10)  # a flat fifth has no perfect one below it
     best = None
-    for places in itertools.product(*[[p for p in range(low, high + 1) if p % 12 == tone] for tone in tones]):
+    for places in itertools.product(*[[k for k in range(max(50, second + 3), CEILING + 1) if k % 12 == (base + tone) % 12] for tone in shape]):
         keys = sorted(places)
         steps = np.diff(keys)
-        if min(steps, default=3) < 2 or sum(s < 3 for s in steps) > 1 or keys[-1] - keys[0] > 19:
+        if min(steps) < 1 or sum(x < 3 for x in steps) > 2 or steps[-1] < 2 or keys[-1] - keys[0] > 17:
             continue
-        aim = before or (57, 62, 66, 71)
+        aim = before[2:] if before else (54, 59, 64, 68)
         move = sum(min(abs(k - b) for b in aim) for k in keys) + sum(min(abs(k - b) for k in keys) for b in aim)
-        cost = (move + 0.5 * abs(np.mean(keys) - 64), keys)
-        best = min(best or cost, cost)
-    return tuple(best[1])
+        best = min(best or (1e9, []), (move + 0.4 * abs(np.mean(keys) - 60), keys))
+    return (low, second, *best[1])
 
 
 def arrival(kind, start, end):
@@ -91,118 +100,100 @@ def arrival(kind, start, end):
 
 
 def gestures(events):
-    """Join what happens in one play call. Items that land one after another stay separate onsets."""
+    """Join what happens in one play call, with how much of a moment it is. A label, a tick or an exit is none."""
     groups = {}
     for e in events:
         groups.setdefault(e["play"], []).append(e)
     for play in sorted(groups):
         items = groups[play]
-        kinds = {k: [e for e in items if e["kind"] == k] for k in KINDS}
-        turn = bool(kinds["leave"]) and bool(kinds["appear"])
-        weight = lambda k: sum(e["size"] for e in kinds[k])  # noqa: E731 - the largest thing that moves decides
-        moving = [e for k in sorted(("shrink", "grow", "move", "run"), key=weight, reverse=True) for e in kinds[k]]
-        lead = moving or kinds["appear"] or kinds["leave"] or kinds["accent"] or kinds["change"]
-        yield {"items": sorted(lead, key=lambda e: e["start"]), "kind": lead[0]["kind"], "turn": turn, "size": sum(e["size"] for e in lead),
-               "text": all(e["text"] for e in lead), "x": float(np.mean([e["x"] for e in lead]))}  # fmt: skip
+        weight = {k: sum(e["size"] * (1 + abs(e.get("far", 0)) / 3) for e in items if e["kind"] == k and not e["text"]) for k in KINDS}
+        kind = max(("move", "grow", "shrink", "run", "appear"), key=lambda k: weight[k] * (1 if k == "appear" else 1.6))
+        kind = kind if weight[kind] else "appear"  # a change of colour, or words: one chord
+        lead = [e for e in items if e["kind"] == kind] or items
+        slow = [e for e in lead if e.get("drawn") and e["end"] - e["start"] > 1.2]
+        yield {"items": sorted(slow or lead, key=lambda e: e["start"]), "kind": "run" if slow and kind == "appear" else kind, "asked": any(e.get("chord") for e in items),
+               "size": weight[kind] * (1 if kind == "appear" else 1.6), "x": float(np.mean([e["x"] for e in lead]))}  # fmt: skip
 
 
-def plan(events, duration, name="", last=True, lines=(), busy=(), rests=()):
-    """Notes as (start, midi, seconds, touch, x, why) for the visual events of one scene.
+def moments(events, duration, curtain=None):
+    """The gestures worth a sound. If the scene names any, only those. Otherwise the largest, never close together."""
+    found = list(gestures(events))
+    named = [g for g in found if g["asked"]]
+    end = curtain if curtain is not None else duration
+    for g in found:
+        g["on"] = min(arrival(g["kind"], e["start"], e["end"]) for e in g["items"]) if g["kind"] == "appear" else min(e["start"] for e in g["items"])
+        g["land"] = max(arrival(g["kind"], e["start"], e["end"]) for e in g["items"])
+    if named:
+        chosen = named
+    else:
+        chosen = []
+        for g in sorted((g for g in found if g["size"] > 0.02), key=lambda g: -g["size"]):
+            if len(chosen) < max(1, round(duration / 9)) and all(g["on"] - o["land"] > 4 or o["on"] - g["land"] > 4 for o in chosen):
+                chosen.append(g)
+    return sorted((g for g in chosen if end - g["land"] > 1.5), key=lambda g: g["on"])  # a chord needs time to ring before the picture goes
+
+
+def plan(events, duration, name="", last=True, lines=(), busy=(), rests=(), curtain=None, order=0):
+    """Notes as (start, midi, seconds, touch, x, chord) for the moments of one scene.
 
     busy holds the onsets of the scene's own chords, which always win. rests holds
-    (start, end) stretches that must stay silent. why names the event behind each note.
+    (start, end) stretches that must stay silent. curtain is when the picture starts to fade.
+    order is the scene's place in the film, so that neighbours use different progressions.
     """
     rng = np.random.default_rng(int.from_bytes(hashlib.sha256(name.encode()).digest()[:8], "big"))
-    walk, notes, changes = WALKS[rng.integers(len(WALKS))], [], []
-    hand, now, step, latest, asked = None, "I", 0, -9.0, False
     asks = [(a, b) for a, b, text in lines if text.rstrip(" \"'”’)").endswith("?")]
     rests = [*rests, *[(a, b) for a, b, text in lines if text.lstrip().startswith("[")]]
+    notes, changes, used, hand, waiting = [], [], [], None, []
 
-    def add(t, key, touch, x, why):
-        own = any(-0.35 < t - b < 0.9 for b in busy)
-        if 0 <= t < duration - 0.1 and not own and not any(a - 0.8 < t < b for a, b in rests):
-            notes.append([t, int(key), touch * rng.uniform(0.9, 1.0), x, why])
+    def phrase(kind):
+        """A progression not heard lately, starting where the hand already is."""
+        mine = PHRASES[kind][order % 2 :: 2]
+        fresh = [x for x in mine if x not in used] or [x for x in PHRASES[kind] if x not in used[-3:]] or mine
+        cost = lambda x: (sum(abs(a - b) for a, b in zip(voicing(x.split()[0], hand), hand, strict=True)) if hand else 0) + rng.uniform(0, 14)  # noqa: E731
+        used.append(min(fresh, key=cost))
+        return used[-1].split()
 
-    def turn_to(t, shift=0, which=None):
-        """Move the harmony on, with the smallest movement of the hand."""
-        nonlocal hand, now, step, asked
-        if which is None:
-            asking = any(a <= t <= b + 0.6 for a, b in asks)
-            which = "sus" if asking and not asked else "I" if asked and not asking else walk[step % len(walk)]
-            step, asked = step + (which not in ("sus",)), asking
-        now = which
-        hand = voicing(which, hand, 53 + shift, 75 + shift)
+    def play(t, chord, touch, x, times=None):
+        nonlocal hand
+        if any(-0.4 < t - b < 1.5 for b in busy) or any(a - 1 < t < b for a, b in rests):
+            return
+        hand = voicing(chord, hand)
         changes.append(t)
+        roll = rng.choice((0.012, 0.022, 0.055))  # together, almost together, or gently rolled from below
+        for n, key in enumerate(hand):
+            when = times[n] if times else t
+            notes.append((when, key, touch * (0.82 if n < 2 else 1) * rng.uniform(0.92, 1.0), x, chord))
+            t += roll * rng.uniform(0.7, 1.3)
 
-    def strike(t, keys, touch, x, why):
-        for k in keys:  # a hand is never perfectly together
-            add(t, k, touch, x, why)
-            t += rng.uniform(0.010, 0.034)
-
-    moments = list(gestures(events))
-    for i, g in enumerate(moments):
-        items, kind, x, final = g["items"], g["kind"], g["x"], i == len(moments) - 1
-        slow = [e for e in items if e.get("drawn") and e["end"] - e["start"] > 1.2]
-        if kind == "appear" and slow:  # a long line being drawn is a movement
-            items, kind = slow, "run"
-        first = arrival(kind, items[0]["start"], items[0]["end"])
-        onsets = sorted({round(arrival(kind, e["start"], e["end"]), 2) for e in items})
-        small = g["text"] and g["size"] < 0.05 or g["size"] < 0.012
-        if hand is None:
-            turn_to(max(0, first), which="I")
-        if final and kind == "leave":  # the curtain: home at the end of the film, open before another scene
-            turn_to(first, which="I6" if last else "IV")
-            strike(first, [38, *hand] if last else hand, 0.6, 0, "the scene ends")
-        elif kind == "leave":  # what goes away falls, quietly
-            strike(first, [hand[2]], 0.36, x, "leave")
-            add(first + 0.17, hand[0], 0.32, x, "leave")
-        elif kind in ("move", "grow", "shrink", "run"):
-            # Leave on the old chord, step along with the movement, land on a new one.
-            start, end = min(e["start"] for e in items), max(e["end"] for e in items)
-            land = arrival(kind, start, end)
-            before = hand
-            if start + 0.12 - latest > 0.25:
-                strike(start + 0.12, before[:2] if small else before[:3], 0.44, items[0]["x"], kind)
-            rise = {"grow": 1, "shrink": -1}.get(kind, np.sign(items[0].get("rise", 0)))
-            turn_to(land, shift=int(3 * rise))
-            steps = min(int((land - start - 0.5) / 0.42), 4)
-            path = sorted({*before, *hand}, reverse=rise < 0)
-            for n in range(steps):
-                u = (n + 1) / (steps + 1)
-                when = u if kind == "run" else 0.5 + np.sign(u - 0.5) * 0.5 * abs(2 * u - 1) ** 0.72  # the ease of the picture
-                add(start + when * (land - start), path[min(int(u * len(path)), len(path) - 1)], 0.36, x, kind)
-            strike(land, hand[:3] if small else hand, 0.62, items[-1]["x"], f"{kind} arrives")
-            latest = land
+    chosen = moments(events, duration, curtain)
+    for i, g in enumerate(chosen):
+        final = last and i == len(chosen) - 1
+        asking = any(a <= g["on"] <= b + 0.5 for a, b in asks)
+        if g["kind"] != "appear":  # play the progression through the movement and arrive with it
+            chords = phrase("home" if final else "ask" if asking else g["kind"] if g["kind"] in ("grow", "shrink") else "move")
+            start, land = g["on"] + 0.12, g["land"]
+            chords = chords[-max(2, min(len(chords), 1 + int((land - start) / 0.62))) :]
+            for n, chord in enumerate(chords):
+                here = n == len(chords) - 1
+                play(land if here else start + (land - start) * n / (len(chords) - 1), chord, 0.62 if here else 0.46, g["items"][-1 if here else 0]["x"])
+            waiting = []
             continue
-        elif kind == "accent":
-            if first - latest > 0.25:
-                add(first, max(hand) + (12 if max(hand) < 70 else 0), 0.4, x, "accent")
-        elif kind == "change":
-            strike(first, hand[1:3], 0.38, x, "change")
-        elif len(onsets) > 1:  # things arriving one by one: the chord is built from them
-            if not small or g["turn"]:
-                turn_to(onsets[0])
-            keys = sorted({*hand, *[k + 12 for k in hand if k + 12 <= 84]})  # upwards, whatever the count
-            picked = onsets if len(onsets) <= len(keys) else [onsets[round(q)] for q in np.linspace(0, len(onsets) - 1, len(keys))]
-            for t, k in zip(picked, keys, strict=False):
-                near = min(items, key=lambda e: abs(arrival(kind, e["start"], e["end"]) - t))
-                add(t, k, 0.5, near["x"], "appear, one by one")
-            latest = picked[-1]
-            continue
-        elif small and not g["turn"]:  # a label or a tick joins the chord that is already there
-            free = [k for k in (*hand, *[h + 12 for h in hand]) if k > 60 and k not in {n[1] for n in notes[-3:]}] or [max(hand)]
-            first = max(first, min(latest + 0.3, max(e["end"] for e in items)))  # after a bigger event, not lost in it
-            if first - latest > 0.1:
-                strike(first, free[: 1 + (len(items) > 1)], 0.44, x, "appear, small")
+        if final:
+            chord = "D.69"
+        elif asking:
+            chord = phrase("ask")[-1]
+            waiting = []
         else:
-            turn_to(first)
-            strike(first, hand, 0.62, x, "transition" if g["turn"] else "appear")
-        latest = first
-    # A note rings until the harmony moves on, then the pedal lifts.
+            waiting = waiting or phrase("appear")
+            chord = waiting.pop(0)
+        onsets = sorted({round(arrival("appear", e["start"], e["end"]), 2) for e in g["items"]})
+        span = onsets[-1] - onsets[0]
+        spread = [onsets[round(q)] for q in np.linspace(0, len(onsets) - 1, 6)] if len(onsets) >= 3 and span > 0.6 else None
+        play(onsets[0], chord, 0.6, g["x"], spread)  # what gathers piece by piece gathers its chord from the bass up
     out = []
-    for t, key, touch, x, why in sorted(notes):
-        lift = next((c for c in changes if c > t + 0.3), duration)
-        out.append((t, key, float(min(lift - t + 0.35, 7.0, duration - t)), touch, x, why))
+    for t, key, touch, x, chord in sorted(notes):
+        lift = next((c for c in changes if c > t + 0.3 and not any(n[4] == chord and abs(n[0] - c) < 0.01 for n in notes)), duration)
+        out.append((float(t), int(key), float(min(lift - t + 0.4, 9.0, duration - t)), float(touch), x, chord))
     return out
 
 
@@ -233,7 +224,7 @@ def duck(on, high, low):
     return gain
 
 
-def steady(x, amount=0.6):
+def steady(x, amount=0.4):
     """Hold the piano near one level, so a fading chord does not leave a hole. Real silence stays silent."""
     hop = RATE // 20
     power = np.mean(x[: len(x) // hop * hop].reshape(-1, hop, 2) ** 2, axis=(1, 2))
@@ -244,9 +235,9 @@ def steady(x, amount=0.6):
     return x * np.interp(np.arange(len(x)) / hop, np.arange(len(gain)) + 0.5, gain)[:, None]
 
 
-def accompany(events, duration, name="", *, lines=(), last=True, busy=(), rests=(), voice=None, voice_rate=RATE, level=-15.0, dip=0.3):
+def accompany(events, duration, name="", *, lines=(), last=True, busy=(), rests=(), curtain=None, order=0, voice=None, voice_rate=RATE, level=-15.0, dip=0.3):
     """The finished stereo part, or None. level is dB relative to the speaking voice, dip how much softer it plays under it."""
-    notes = plan(events, duration, name, last, lines, busy, rests)
+    notes = plan(events, duration, name, last, lines, busy, rests, curtain, order)
     if not notes:
         return None
     rng = np.random.default_rng(7)
@@ -273,5 +264,8 @@ def accompany(events, duration, name="", *, lines=(), last=True, busy=(), rests=
     for a, b in rests:  # nothing may ring into a demonstration of sound
         x = np.arange(len(gain)) / 100
         gain = gain * np.clip(np.maximum((a - 0.1 - x) / 0.8, (x - b) / 0.5), 0, 1)
+    if curtain is not None:  # the sound leaves with the picture
+        x = np.arange(len(gain)) / 100
+        gain = gain * np.cos(np.pi / 2 * ease((x - curtain + 0.5) / (duration - 0.1 - curtain + 0.5))) ** 2
     out *= speech * np.interp(np.arange(len(out)) / RATE, np.arange(len(gain)) / 100, gain)[:, None]
     return out.astype(np.float32)

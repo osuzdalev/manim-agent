@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "manim-agent",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Ask your coding agent for a 3Blue1Brown-style video. It writes, narrates, renders and checks it on your machine.",
   "author": {
     "name": "osuzdalev",

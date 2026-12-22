@@ -2,33 +2,34 @@
 
 Keep the voice in front, and give every sound a reason in the picture. **No drums, percussion, click tracks, recurring pulse, loops or driving rhythm, and no music that only fills a silence.** If the subject itself is sound, isolate that demonstration and label it.
 
-## The jazz piano plays the picture
+## The jazz piano plays the moments that matter
 
-It is on by default. A `Chapter` notes each animation as it plays: what kind it is, when it really starts and lands, where it is and how large. At the end of the scene, [jazz_piano.py](../assets/films/jazz_piano.py) turns that list into music. **A note sounds only when something visible happens.** While the picture holds still, the last chord rings out.
+It is on by default, and it is silent most of the time. **Choosing the moments is your job, and it is a matter of judgement.** Ask of each animation: if this passed unheard, would the viewer miss that something important happened? Almost always the answer is no. Aim for one moment every 8 to 12 seconds, about four or five in a minute.
 
-| On screen | In the piano |
+| Give it music | Let it pass unheard |
 | --- | --- |
-| A shape appears | A new chord, as the eye catches it |
-| Items arrive one by one | The chord is built from them, one rising note for each |
-| A label or tick joins | One or two notes added to the chord that is already there |
-| Something moves or turns into something else | It leaves on the old chord, steps along with the movement and lands on a new one |
-| It grows, or shrinks | The same, landing higher, or lower |
-| One picture replaces another | The harmony changes with it |
-| Something is pointed at | A single high note |
-| Something leaves | Two falling notes |
-| The viewer is asked something | The next event gets a suspended chord. The one after releases it |
-| The scene, or the film, ends | An open chord, or home on a D6/9 |
+| The object of the film changes: it collapses, splits, turns into something else | Labels, ticks, icons, captions, titles |
+| A quantity builds up or runs away | Parts of a diagram being laid out |
+| Two things meet, or one is blocked | A highlight, a change of colour |
+| The answer arrives, the punchline is shown | Anything leaving, and any change of scenery |
 
-A sound comes from the side of the screen where it happens. Larger events move the harmony on, small ones colour it. Everything is synthesized from rootless jazz voicings in D, each close to the one before, with nothing above 2.2 kHz so consonants stay clear. The same film always sounds the same.
+Mark a moment where it is animated, and everything unmarked stays silent:
 
-So the way to improve the music is to improve the animation. Check these:
+```python
+self.go(self.at("after", 0.24), 1.6, m.ReplacementTransform(build, sliver), chord=True)
+self.mark(t1, t2, t3, x=-4)  # the same, for what an updater does. Several times gather one chord
+```
 
-- **An updater is invisible to it.** For a counter, a growing pile or a moving crowd, call `self.mark(t1, t2, t3, x=-4)` with the moments that matter, or `kind="accent"`, `"leave"` and so on, and play the tracker with `self.go(..., quiet=True)`.
-- **Housekeeping can stay unheard.** Use `quiet=True` for a change that the viewer is not meant to notice.
-- **Too many notes means too many things happen.** Join them in one `go`, or drop some.
-- **`score.rest(start, end)`** keeps a stretch silent for thought. A scene's own `score.harmony` always wins at its moment. A scene that adds a waveform with `score.mix` is a demonstration of sound and gets no piano.
+If a scene marks nothing, [jazz_piano.py](../assets/films/jazz_piano.py) picks its few largest events, never closer than four seconds. That is a fallback. It sees size, not meaning, so mark the scenes of a real film yourself.
 
-The level is about 15 dB below the voice, and 30% softer while the narrator speaks. It should stay audible under speech.
+- **A movement plays a progression** and lands on its last chord exactly when the movement lands. Growing things climb, shrinking things descend.
+- **An arrival plays one full chord.** If it gathers piece by piece, the chord gathers with it from the bass up. One arrival after another walks through a progression.
+- **A question hangs** on a suspended or altered chord. The film’s last moment comes home to D6/9.
+- **The harmony varies.** There are over thirty progressions: ii–V–I, tritone and backdoor turns, secondary dominants, borrowed chords, chromatic descents. Neighbouring scenes draw on different ones.
+- **It is low and full.** Two hands, six notes, a root between A1 and G♯2, and nothing above B4. For more richness go down or inwards, never up.
+- **It leaves with the picture.** Nothing is struck in the last second and a half before a fade to black, and what still rings fades out with the image. Leave the film’s last chord three seconds or more.
+
+`score.rest(start, end)` keeps a stretch silent. A scene's own `score.harmony` wins at its moment. A scene that adds a waveform with `score.mix` is a demonstration of sound and gets no piano. The level is about 15 dB below the voice, and 30% softer while the narrator speaks.
 
 ```toml
 [sound]
