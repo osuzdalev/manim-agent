@@ -38,7 +38,7 @@ claude plugin marketplace add osuzdalev/manim-agent && claude plugin install man
 codex plugin marketplace add osuzdalev/manim-agent && codex plugin add manim-agent@manim-agent
 ```
 
-Formulas also need [LaTeX](https://docs.manim.community/en/stable/installation/uv.html). Everything else works without it.
+On a Mac you need macOS 14 or newer and [Homebrew](https://brew.sh), which setup uses to install Cairo. Formulas work out of the box with Typst. For LaTeX formulas, install [MacTeX](https://www.tug.org/mactex/) or another [LaTeX](https://docs.manim.community/en/stable/installation/uv.html).
 
 ## What your agent gets
 
@@ -83,7 +83,7 @@ Each draft replaces the last one, and finishing a film deletes its drafts. `mani
 
 ## Good to know
 
-- Built and used on an Apple silicon Mac. The tests also run on Linux. Windows is untested.
+- Built and used on an Apple silicon Mac. The tests also run on Linux. Windows is untested. Intel Macs are untested too, and need `--no-voice`.
 - Films render on your machine, and no speech service is used. Setup downloads about 350 MB of voice model and takes about 1 GB in all. Add `--no-voice` to skip the narrator.
 - The built-in narrator speaks English. For another language, use the `command` engine.
 

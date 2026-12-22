@@ -19,6 +19,19 @@ def python(name):
     return home() / name / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
 
 
+def find_tools():
+    """Apps opened from the Dock or a menu pass on a short PATH, without Homebrew, uv or LaTeX."""
+    folders = [Path.home() / ".local/bin", Path.home() / ".cargo/bin"]
+    if sys.platform == "darwin":
+        folders += [Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path("/Library/TeX/texbin")]
+        folders += sorted((Path.home() / "Library/TinyTeX/bin").glob("*"))
+    else:
+        folders += sorted((Path.home() / ".TinyTeX/bin").glob("*"))
+    known = os.environ.get("PATH", os.defpath).split(os.pathsep)
+    extra = [str(f) for f in folders if f.is_dir() and str(f) not in known]
+    os.environ["PATH"] = os.pathsep.join(known + extra)
+
+
 def read(path):
     try:
         return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}

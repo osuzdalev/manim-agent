@@ -7,7 +7,7 @@ For a 2D zoom/pan use `MovingCameraScene` and animate `self.camera.frame`. Save 
 Verified on 0.22.1 (Cairo):
 
 - **Add the frame before giving it updaters.** `self.camera.frame` is not a scene member. `frame.add_updater(...)` silently never runs until `self.add(self.camera.frame)`. Gallery examples only work because an earlier `frame.animate` play added it implicitly. Call `frame.clear_updaters()` when you're done.
-- **Stroke width is in world units.** Zooming to width/4 makes a 4 px line about 10 px wide, and at 40× grid lines become bars. Compensate with an updater: `m.set_stroke(width=w * frame.width / W0)`. Text and fills scale with zoom by design.
+- **Stroke width is in world units.** Zooming to width/4 makes every line four times as thick on screen, and at 40× grid lines become bars. Compensate with an updater: `m.set_stroke(width=w * frame.width / W0)`. Text and fills scale with zoom by design.
 - **Zoom about a point** with `frame.animate.scale(k, about_point=p)`, which keeps `p` fixed on screen. For a constant perceived zoom speed, use the exponential `zoom_to` helper in [assets/examples/camera.py](../assets/examples/camera.py).
 - `self.camera.auto_zoom(mobs, margin=…)` returns an `.animate` builder; `animate=False` applies it immediately. The margin is added once to the full dimension (half per side). It is for xy-plane content only.
 - MovingCameraScene has no fixed-in-frame mechanism. Keep a caption on screen with an updater that rescales it by `frame.width / W0` and positions it relative to `frame.get_center()`.

@@ -17,7 +17,7 @@ Mental model, verified on 0.22.1:
 - `ReplacementTransform(a, b)` removes `a` and installs `b`; subsequent operations target `b`.
 - `TransformFromCopy(a, b)` is useful when a source must remain as evidence.
 - `.animate` builds a target state and interpolates. A full-turn `.animate.rotate(TAU)` can have identical endpoints; use `Rotate` when the rotation path itself matters.
-- CE 0.22.1 also warns when animating a parent and one of its children in the same play. Give each visible part a single owner. Chain operations on one `.animate` builder. Two simultaneous animations mutating the same object can conflict.
+- Animating a group and one of its children in the same play conflicts **without any warning**. In a test, `play(group.animate.shift(RIGHT), child.animate.set_color(RED))` left the child behind. Give each visible part a single owner. Chain operations on one `.animate` builder. Two simultaneous animations mutating the same object can conflict.
 - Reuse an object or a copy intentionally. Adding both a transformed object and its target can create overlapping duplicates.
 
 ## Timeline and dependencies

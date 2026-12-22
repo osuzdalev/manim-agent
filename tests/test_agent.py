@@ -180,13 +180,74 @@ class SetupTests(Sandbox):
     def test_plan_comes_before_any_change(self):
         home = self.root / "fresh"
         with patch.dict(os.environ, {"MANIM_AGENT_HOME": str(home)}), patch("setup_runtime.subprocess.run") as runner:
-            runner.return_value.returncode = 0
+            runner.return_value.returncode, runner.return_value.stdout = 0, ""
             code, out, _ = self.run_agent("setup", "--dry-run", "--client", "none")
             self.assertEqual(code, 0)
             self.assertIn("kokoro-v1.0.onnx", out)
             with patch("sys.stdin.isatty", return_value=False):
                 self.assertEqual(self.run_agent("setup", "--client", "none")[0], 1)
             self.assertFalse(home.exists())
+
+    def notes(self, *, asked, brew=None, machine="arm64"):
+        """What setup asks for on a Mac where only these commands answer."""
+        with patch("setup_runtime.sys.platform", "darwin"), patch("setup_runtime.platform.machine", return_value=machine), patch(
+            "setup_runtime.ask", side_effect=lambda *c: asked.get(c[0])
+        ), patch(
+            "setup_runtime.shutil.which", side_effect=lambda name, path=None: brew if name == "brew" else name
+        ):  # fmt: skip
+            return setup_runtime.system_notes()
+
+    def test_a_ready_mac_needs_nothing(self):
+        ready = {"pkg-config": "/opt/homebrew/Cellar/cairo/1/lib", "xcode-select": "/x"}
+        self.assertEqual(self.notes(asked=ready, brew="/opt/homebrew/bin/brew"), ([], [], []))
+
+    def test_a_new_mac_is_told_what_comes_first(self):
+        install, _, first = self.notes(asked={"sw_vers": "13.6"})
+        self.assertEqual(install, [])
+        self.assertEqual([w in " ".join(first) for w in ("Install Homebrew", "xcode-select --install", "macOS 14")], [True] * 3)
+
+    def test_rosetta_and_intel_homebrew(self):
+        tools = {"xcode-select": "/x", setup_runtime.SYSCTL: "1"}
+        install, _, first = self.notes(asked=tools, brew="/opt/homebrew/bin/brew", machine="x86_64")
+        self.assertEqual((install, first), ([["arch", "-arm64", "brew", "install", "cairo", "pkg-config"]], []))
+        intel = tools | {"pkg-config": "/usr/local/Cellar/cairo/1/lib"}
+        install, _, first = self.notes(asked=intel, brew="/usr/local/bin/brew")
+        self.assertEqual(install, [])
+        self.assertIn("for Intel Macs", first[0])
+
+    def test_setup_stops_before_changing_anything_when_something_must_come_first(self):
+        home = self.root / "fresh"
+        with patch.dict(os.environ, {"MANIM_AGENT_HOME": str(home)}), patch("setup_runtime.system_notes", return_value=([], [], ["Install X"])):
+            code, out, err = self.run_agent("setup", "--yes", "--no-voice", "--client", "none")
+        self.assertEqual((code, home.exists()), (1, False))
+        self.assertIn("First: Install X", out)
+        self.assertIn("Nothing was changed", err)
+
+    def test_tools_are_found_with_the_short_path_of_a_desktop_app(self):
+        (self.root / ".local/bin").mkdir(parents=True)
+        with patch.dict(os.environ, {"PATH": "/usr/bin:/bin"}):
+            settings.find_tools()
+            settings.find_tools()
+            path = os.environ["PATH"].split(":")
+        self.assertEqual(path[:2], ["/usr/bin", "/bin"])
+        self.assertEqual(path.count(str(self.root / ".local/bin")), 1)
+
+    def test_a_small_latex_is_explained(self):
+        import check
+
+        tools = self.root / "tools"
+        tools.mkdir()
+        for name, body in (("latex", "echo \"! LaTeX Error: File 'standalone.cls' not found.\" > \"$MEDIA/x.log\"; exit 1"), ("dvisvgm", "")):
+            (tools / name).write_text(f"#!/bin/sh\n{body}\n")
+            (tools / name).chmod(0o755)
+        path = {"PATH": f"{tools}:/usr/bin:/bin", "MEDIA": str(self.root)}
+        with patch.dict(os.environ, path), check.m.tempconfig({"media_dir": str(self.root), "verbosity": "CRITICAL"}):
+            message = check.latex()
+            (tools / "dvisvgm").unlink()
+            without = check.latex()
+        self.assertIn("standalone.cls", message)
+        self.assertIn("tlmgr install standalone", message)
+        self.assertIn("without dvisvgm", without)
 
     def test_never_adopts_or_removes_a_foreign_folder(self):
         (self.root / "home/notes.txt").write_text("mine")

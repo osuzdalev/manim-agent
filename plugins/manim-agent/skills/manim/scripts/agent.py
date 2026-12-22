@@ -175,13 +175,14 @@ def cmd_doctor(args):
         raise ValueError("Not set up yet. Run: manim-agent setup")
     options = config.load()
     print(f"version    {setup_runtime.version()}\nhome       {root}\nfilms      {options['output']['folder']}")
-    probe = "import manim, av, cairo, manimpango, PIL; print(manim.__version__)"
-    result = subprocess.run([str(config.python("render")), "-W", "ignore", "-c", probe], capture_output=True, text=True, check=False)
-    print(f"manim      {result.stdout.strip() or 'broken'}")
-    if result.returncode:
-        problems.append("Manim does not import:\n" + result.stderr[-800:])
-    latex = shutil.which("latex") and shutil.which("dvisvgm")
-    print(f"latex      {'yes' if latex else 'no (formulas need it, plain text does not)'}")
+    report = setup_runtime.check_render()
+    print(f"manim      {report['manim']} {'rendered a test scene' if not report['scene'] else 'cannot render'}")
+    if report["scene"]:
+        problems.append("Manim cannot render. Run manim-agent setup again. The error was:\n" + report["scene"])
+    latex = "yes" if shutil.which("latex") else "no (MathTex and Tex need it, MathTypst and plain text do not)"
+    print(f"latex      {'broken' if report['latex'] else latex}")
+    if report["latex"]:
+        problems.append(report["latex"])
     engine = options["voice"]["engine"]
     ready = engine == "none"
     if engine == "command":
@@ -264,6 +265,7 @@ def parser():
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    config.find_tools()
     try:
         return int(args.run(args) or 0)
     except subprocess.CalledProcessError as exc:
