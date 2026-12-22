@@ -75,7 +75,7 @@ def join(movies, sheets, target, loudness):
             for movie, sheet in zip(movies, sheets, strict=True):
                 with av.open(str(movie)) as src:
                     stream = src.streams.video[0]
-                    kind = (stream.width, stream.height, stream.base_rate, stream.codec_context.name)
+                    kind = (stream.width, stream.height, stream.base_rate, stream.codec_context.name, int(stream.codec_context.colorspace))
                     if shape not in (None, kind):
                         raise ValueError(f"{movie} is {kind}, the others are {shape}. Render every scene again.")
                     if video is None:

@@ -72,7 +72,7 @@ def inputs(root, file, scene):
 
 
 def fingerprint(root, file, scene, settings):
-    relevant = {k: settings[k] for k in ("render", "style", "sound")}
+    relevant = {k: settings[k] for k in ("render", "style", "palette", "sound")}
     relevant["render"] = {k: v for k, v in relevant["render"].items() if k != "jobs"}
     relevant["silent"] = settings["voice"]["engine"] == "none"
     return {"inputs": inputs(root, file, scene), "settings": relevant}
@@ -87,7 +87,7 @@ def command_for(file, scene, media, settings, final):
         else ["-ql"]
     )  # fmt: skip
     return [
-        sys.executable, "-m", "manim", "render", "--renderer", "cairo", "--silent", "--progress_bar", "none",
+        sys.executable, "-B", str(Path(__file__).with_name("manim_video.py")), "render", "--renderer", "cairo", "--silent", "--progress_bar", "none",
         "--format", "mp4", "--media_dir", str(media), *quality, str(file), scene,
     ]  # fmt: skip
 
@@ -124,6 +124,8 @@ def render(file, scene, folder, settings, *, final=False, environment=None):
 
     cues = root / f"{scene}.json"
     report = inspect(movie, folder / "review", count=None, cues=cues if cues.is_file() else None)
+    if report["colour_matrix"] != "bt709":
+        raise ValueError(f"{scene} was encoded without the BT.709 colour matrix, so players would shift its colours.")
     r = settings["render"]
     if final and (report["width"], report["height"], report["codec"]) != (r["width"], r["height"], "h264"):
         raise ValueError(f"{scene} came out as {report['width']}x{report['height']} {report['codec']}. Check manim.cfg.")
