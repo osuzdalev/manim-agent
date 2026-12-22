@@ -249,6 +249,11 @@ class SetupTests(Sandbox):
         self.assertIn("tlmgr install standalone", message)
         self.assertIn("without dvisvgm", without)
 
+    def test_setup_without_a_voice_makes_silent_films(self):
+        for voice, engine in ((True, "kokoro"), (False, "none")):
+            setup_runtime.write_config(self.root / "home/config.toml", voice)
+            self.assertEqual(settings.load()["voice"]["engine"], engine)
+
     def test_never_adopts_or_removes_a_foreign_folder(self):
         (self.root / "home/notes.txt").write_text("mine")
         self.assertIn("not a Manim Agent folder", self.run_agent("setup", "--yes")[2])

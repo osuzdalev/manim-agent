@@ -161,6 +161,12 @@ def check_render():
         return {"manim": "broken", "scene": (result.stderr or result.stdout)[-800:], "latex": ""}
 
 
+def write_config(path, voice=True):
+    """The shipped defaults, comments included. Without a narrator, films start out silent."""
+    text = DEFAULTS.read_text(encoding="utf-8")
+    path.write_text(text if voice else text.replace('engine = "kokoro"', 'engine = "none"'), encoding="utf-8")
+
+
 def try_render():
     report = check_render()
     if report["scene"]:
@@ -193,7 +199,7 @@ def setup(*, yes=False, dry_run=False, voice=True, effects=False, clients=None, 
     steps.append((f"Install the manim-agent command ({version()}) in {root / 'bin'}", install_app))
     config = root / "config.toml"
     if not config.is_file():
-        steps.append((f"Write your settings to {config}", lambda: shutil.copyfile(DEFAULTS, config)))
+        steps.append((f"Write your settings to {config}", lambda: write_config(config, voice)))
     shortcut = Path.home() / ".local/bin/manim-agent"
     if link and shortcut.parent.is_dir() and not shortcut.exists() and not shortcut.is_symlink():
         steps.append((f"Link it as {shortcut}", lambda: shortcut.symlink_to(root / "bin/manim-agent")))
