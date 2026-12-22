@@ -31,6 +31,9 @@ speed = 0.96      # 0.65 to 1.14
 command = []
 
 [sound]
-music = "piano"   # "piano" plays the soft chords a scene asks for; "none" removes them
+music = "piano"   # "piano" plays the soft chords a scene asks for; "none" removes all music
 under_voice = 0.39
+accompaniment = "jazz piano"      # a sparse, soft piano around the narration; "none" keeps only the scene's own chords
+accompaniment_level = -13         # in the pauses, dB relative to the speaking voice
+accompaniment_under_voice = -25   # while the narrator speaks
 loudness = -16    # LUFS of the finished film

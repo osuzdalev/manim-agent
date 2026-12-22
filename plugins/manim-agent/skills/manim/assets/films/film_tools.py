@@ -7,6 +7,7 @@ The file also works alone, with the defaults below.
 import json
 import os
 import tempfile
+import tomllib
 import wave
 from itertools import pairwise
 from pathlib import Path
@@ -17,7 +18,8 @@ import numpy as np
 SETTINGS = json.loads(os.environ.get("MANIM_AGENT_SETTINGS") or "{}")
 STYLE = {"title_font": "serif", "text_font": "sans-serif", "mono_font": "monospace", "background": "#000000"}
 STYLE |= SETTINGS.get("style", {})
-SOUND = {"music": "piano", "under_voice": 0.39} | SETTINGS.get("sound", {})
+SOUND = {"music": "piano", "under_voice": 0.39, "accompaniment": "jazz piano", "accompaniment_level": -13, "accompaniment_under_voice": -25}
+SOUND |= SETTINGS.get("sound", {})
 SERIF, SANS, MONO = STYLE["title_font"], STYLE["text_font"], STYLE["mono_font"]
 m.config.background_color = STYLE["background"]
 
@@ -136,14 +138,25 @@ class Score:
 
     Call play() before the first animation. CE can skip add_sound immediately
     after a cached play. FILM_AUDIO=0 mutes the film. FILM_AUDIO=score omits voice.
+    A jazz piano accompanies the cue sheet's lines unless the settings say otherwise.
     """
 
     rate = 48_000
 
     def __init__(self, duration):
         self.samples = np.zeros((round(self.rate * duration), 2), np.float32)
+        self.events, self.rests, self.demonstration = [], [], False
+
+    def rest(self, start, end):
+        """Keep the accompaniment out of this stretch. The scene's own cues still sound."""
+        self.rests.append((start, end))
 
     def mix(self, start, mono, pan=0.0):
+        """Add your own sound. It is taken for a demonstration, so the scene gets no accompaniment."""
+        self.demonstration = True
+        self._mix(start, mono, pan)
+
+    def _mix(self, start, mono, pan=0.0):
         i = round(start * self.rate)
         if i < 0 or i >= len(self.samples) or abs(pan) > 1:
             raise ValueError("Check cue position and pan")
@@ -162,6 +175,7 @@ class Score:
             raise ValueError("Check pitches, level and duration")
         if SOUND["music"] == "none":
             return
+        self.events.append(start)
         t = np.arange(round(self.rate * duration)) / self.rate
         env = ramp(t, 0, 0.029) * ramp(duration - t, 0, min(0.52, duration / 2))
         env *= np.exp(-2.7 * t / duration)
@@ -175,11 +189,11 @@ class Score:
             mono = level * env * tone / np.sqrt(len(notes))
             offset = 0 if len(notes) == 1 else 2 * i / (len(notes) - 1) - 1
             place = np.clip(pan + spread * offset, -1, 1)
-            self.mix(start, mono, place)
+            self._mix(start, mono, place)
             # Quiet early room reflections. They never serve as a beat.
             for delay, gain in ((0.039, 0.092), (0.057, 0.062), (0.088, 0.038)):
                 if start + delay < len(self.samples) / self.rate:
-                    self.mix(start + delay, gain * mono, -place)
+                    self._mix(start + delay, gain * mono, -place)
 
     def growing_chord(self, times, pitches, *, level=0.12, release=3.0, spread=0.4):
         """Add one pitch per visual event. Gently retire the previous voicing.
@@ -203,6 +217,8 @@ class Score:
             start = round(t * self.rate)
             if start < 0 or start >= len(self.samples):
                 raise ValueError("A chord starts outside the film")
+            if SOUND["music"] != "none":
+                self.events.append(t)
             n = min(len(chunk.samples), len(self.samples) - start)
             self.samples[start : start + n] += chunk.samples[:n]
 
@@ -210,12 +226,13 @@ class Score:
         under_voice = SOUND["under_voice"] if under_voice is None else under_voice
         folder = Path(__file__).resolve().parent
         name = type(scene).__name__
-        script = folder / f"{name}.json"
+        script, lines = folder / f"{name}.json", []
         if script.is_file():
             cues = json.loads(script.read_text(encoding="utf-8"))
             if round(cues["duration"] * self.rate) != len(self.samples):
                 raise ValueError(f"{name} has a different script and score length")
-            captions(scene, cues["lines"])
+            lines = cues["lines"]
+            captions(scene, lines)
 
         if os.environ.get("FILM_AUDIO") == "0" or m.config.dry_run:
             return
@@ -223,14 +240,35 @@ class Score:
         if not recording.is_file():  # your own take comes before the generated one
             recording = folder / ".work/voice" / f"{name}.wav"
         voiced = recording.is_file() and os.environ.get("FILM_AUDIO") != "score"
-        if not voiced and not np.any(self.samples):
+        piano = self.accompaniment(lines, name, folder, recording if voiced else None)
+        if not voiced and piano is None and not np.any(self.samples):
             return
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "score.wav"
-            self.write_wav(path, recording if voiced else None, under_voice=under_voice)
+            self.write_wav(path, recording if voiced else None, under_voice=under_voice, piano=piano)
             scene.add_sound(str(path))
 
-    def write_wav(self, path, recording=None, *, under_voice=0.30):
+    def accompaniment(self, lines, name, folder, recording=None):
+        """The jazz piano for these lines, already levelled against the voice. None when it should not play."""
+        if "none" in (SOUND["music"], SOUND["accompaniment"]) or self.demonstration or not lines:
+            return None
+        import jazz_piano
+
+        film = folder / "film.toml"
+        scenes = tomllib.loads(film.read_text(encoding="utf-8")).get("scenes", []) if film.is_file() else []
+        voice, rate = None, self.rate
+        if recording is not None:
+            with wave.open(str(recording), "rb") as src:
+                rate, wide = src.getframerate(), (src.getnchannels(), src.getsampwidth())
+                if wide[1] != 2:
+                    return None  # write_wav explains what is wrong with this recording
+                voice = np.frombuffer(src.readframes(src.getnframes()), "<i2").reshape(-1, wide[0]).mean(axis=1) / 32768
+        return jazz_piano.accompany(
+            lines, len(self.samples) / self.rate, name, last=name not in scenes[:-1], busy=self.events, rests=self.rests,
+            voice=voice, voice_rate=rate, level=SOUND["accompaniment_level"], under=SOUND["accompaniment_under_voice"],
+        )  # fmt: skip
+
+    def write_wav(self, path, recording=None, *, under_voice=0.30, piano=None):
         """Render the same audio independently when only a voice take has changed."""
         audio = self.samples.copy()
         if recording is not None:
@@ -258,6 +296,8 @@ class Score:
             else:
                 for column in range(2):
                     audio[: len(t), column] += np.interp(t, grid, voice[:, column])
+        if piano is not None:
+            audio += piano
         fade = min(round(0.35 * self.rate), len(audio))
         audio[-fade:] *= np.linspace(1, 0, fade)[:, None]
         peak = np.max(np.abs(audio))
@@ -311,4 +351,5 @@ class Chapter(m.Scene):
     def leave(self, seconds=0.7):
         everything = m.Group(*self.mobjects)
         self.go(self.length - seconds - 0.1, seconds, m.FadeOut(everything))
-        until(self, self.length)
+        if self.length - self.time > 0.5 / m.config.frame_rate:  # a late scene may already have used its last frame
+            until(self, self.length)
